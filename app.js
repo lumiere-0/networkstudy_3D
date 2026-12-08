@@ -19,6 +19,8 @@
   const SESSION_KEY = 'netlab3d.session.v1';
   const THEME_KEY = 'netlab3d.theme';
   const LAB_PANEL_WIDTH_KEY = 'netlab3d.lab-panel-width';
+  const LAB_NOTE_KEY = 'netlab3d.note.';
+  const labNoteDrafts = new Map();
   const prefersReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   const isHostKind = kind => kind === 'pc' || kind === 'server';
   const isGearKind = kind => kind === 'switch' || kind === 'router';
@@ -949,6 +951,7 @@
   /* 실습 시작과 진행 */
 
   function startLab(labId, mode = 'guided', options = {}) {
+    closeLabNote();
     storedSession = null;
     baseLab = labsById.get(labId) ?? LAB_DEFINITIONS[0];
     uiState.labMode = mode === 'review' && baseLab.review ? 'review' : 'guided';
@@ -2710,8 +2713,62 @@
     divider.addEventListener('dblclick', () => { resize(defaultWidth); saveWidth(); });
   }
 
+  function closeLabNote(restoreFocus = false) {
+    byId('lab-note').hidden = true;
+    const toggle = byId('lab-note-toggle');
+    toggle.setAttribute('aria-expanded', 'false');
+    if (restoreFocus) toggle.focus();
+  }
+
+  function bindLabNote() {
+    const panel = byId('lab-note');
+    const toggle = byId('lab-note-toggle');
+    const input = byId('lab-note-input');
+    const status = byId('lab-note-status');
+    const savedMessage = '이 브라우저에 자동 저장됩니다.';
+    const draftMessage = '이 탭이 열려 있는 동안 메모가 유지됩니다.';
+
+    toggle.addEventListener('click', () => {
+      if (!baseLab) return;
+      if (!panel.hidden) {
+        closeLabNote(true);
+        return;
+      }
+      const key = LAB_NOTE_KEY + baseLab.id;
+      status.textContent = savedMessage;
+      let saved = '';
+      try {
+        const storage = browserStorage();
+        if (storage) saved = storage.getItem(key) ?? '';
+        else status.textContent = draftMessage;
+      } catch (error) {
+        status.textContent = draftMessage;
+      }
+      input.value = labNoteDrafts.get(key) ?? saved;
+      panel.hidden = false;
+      toggle.setAttribute('aria-expanded', 'true');
+      input.focus();
+    });
+    input.addEventListener('input', () => {
+      const key = LAB_NOTE_KEY + baseLab.id;
+      labNoteDrafts.set(key, input.value);
+      try {
+        const storage = browserStorage();
+        if (storage) {
+          storage.setItem(key, input.value);
+          labNoteDrafts.delete(key);
+        }
+        status.textContent = storage ? savedMessage : draftMessage;
+      } catch (error) {
+        status.textContent = draftMessage;
+      }
+    });
+    byId('lab-note-close').addEventListener('click', () => closeLabNote(true));
+  }
+
   function bindEvents() {
     bindLabDivider();
+    bindLabNote();
     document.addEventListener('click', handleActionClick);
     bindCaptureEvents();
     elements.labSelect.addEventListener('change', () => startLab(elements.labSelect.value));
@@ -2740,6 +2797,7 @@
     document.addEventListener('keydown', event => {
       if (event.key !== 'Escape') return;
       if (!elements.pcWindow.hidden) closePcWindow();
+      else if (pageMode === 'lab' && !byId('lab-note').hidden) closeLabNote(true);
       else if (world && uiState.selectedEnd && pageMode === 'lab') { uiState.selectedEnd = null; commit(); }
     });
   }
@@ -2798,6 +2856,7 @@
 
   function setMode(mode, writeHash = true) {
     pageMode = mode;
+    if (mode !== 'lab') closeLabNote();
     handleHover(null);
     const isDiagram = mode === 'diagram';
     byId('diagram-page').hidden = !isDiagram;

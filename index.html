@@ -433,6 +433,12 @@ code{font-family:"JetBrains Mono",ui-monospace,monospace;font-size:.9em;backgrou
 #lab-page.is-resizing #scene{pointer-events:none}
 .workbench{grid-area:stage;display:grid;grid-template-rows:minmax(0,1fr) auto;min-height:0;background:var(--panel-soft)}
 #scene{background:#aeb9bd}
+.lab-note-toggle{position:absolute;left:12px;bottom:12px;z-index:4;width:44px;height:44px;padding:0;font-size:22px}
+.lab-note-toggle[aria-expanded=true]{background:var(--accent-soft);border-color:var(--accent)}
+.lab-note{position:absolute;left:12px;bottom:64px;z-index:4;width:min(340px,calc(100% - 24px));max-height:calc(100% - 76px);overflow:auto;padding:12px;background:var(--panel);border:1px solid var(--line);border-radius:4px;box-shadow:0 6px 20px rgb(0 0 0/.12)}
+.lab-note header{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:10px}
+.lab-note textarea{display:block;width:100%;min-height:100px;max-height:40vh;resize:vertical;padding:8px 10px;background:var(--panel);border:1px solid var(--line);border-radius:4px;font:inherit;color:inherit}
+.lab-note p{margin:5px 0 0;color:var(--muted);font-size:12px}
 .workbench-tools{display:flex;align-items:center;flex-wrap:wrap;gap:8px 12px;background:var(--panel);border-top:1px solid var(--line);padding:8px 12px;min-height:54px}
 .bench-controls{font-size:13px;color:var(--muted)}
 #lab-page .selection-bar{position:static;transform:none;background:var(--accent-soft);color:var(--ink);box-shadow:none;border:1px solid var(--line);border-radius:6px;padding:3px 8px;font-size:13px;max-width:100%}
@@ -549,6 +555,12 @@ code{font-family:"JetBrains Mono",ui-monospace,monospace;font-size:.9em;backgrou
   <section class="workbench" aria-label="3D 실습 책상">
     <div class="stage" id="stage">
     <div id="scene"></div>
+    <button type="button" class="lab-note-toggle" id="lab-note-toggle" aria-label="실습 메모" aria-controls="lab-note" aria-expanded="false"><span aria-hidden="true">📝</span></button>
+    <section class="lab-note" id="lab-note" aria-labelledby="lab-note-title" hidden>
+      <header><strong id="lab-note-title">실습 메모</strong><button type="button" class="close small" id="lab-note-close">닫기</button></header>
+      <textarea id="lab-note-input" aria-labelledby="lab-note-title" rows="5" placeholder="기억할 명령이나 확인한 내용을 적으세요."></textarea>
+      <p id="lab-note-status" role="status"></p>
+    </section>
     <div class="toast" id="toast" role="status"></div>
     <section class="capture-window" id="capture-window" role="dialog" aria-labelledby="capture-window-title" hidden>
       <header><strong id="capture-window-title">패킷 캡처</strong><button type="button" class="small close" data-action="capture-close" aria-label="캡처 창 닫기">닫기</button></header>

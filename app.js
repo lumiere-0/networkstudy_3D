@@ -6,7 +6,7 @@
   const {
     parseIpv4, formatIpv4, normalizeMask, isSameNetwork, validateHostAddress,
     recordEvent, findCableAt, linkPeer, isLinkUp, deviceHasLink, plugCable, unplugCable,
-    setStaticIp, setDhcpMode, refreshNetworkState,
+    setStaticIp, setDhcpMode, restartPrinter, refreshNetworkState,
     runHostCommand, browse, createCliSession, cliPrompt, runCliCommand,
     resolveText, createProgress, advanceProgress, quizOptions, answerQuiz, startLabWorld, runSelfChecks,
     diagramViewDetail, setApChannel, setDocumentedPort, channelBusy, poeStatus, formatLogLine, isStpBlocked, traceConnection,
@@ -14,7 +14,13 @@
 
   const DESK_TOP_HEIGHT = 0.75;
   const GEAR_STACK_HEIGHT = 0.1;
+  const SCENE_FONT = 'Pretendard, "Malgun Gothic", sans-serif';
   const STORAGE_KEY = 'netlab3d.progress.v1';
+  const SESSION_KEY = 'netlab3d.session.v1';
+  const THEME_KEY = 'netlab3d.theme';
+  const LAB_PANEL_WIDTH_KEY = 'netlab3d.lab-panel-width';
+  const LAB_NOTE_KEY = 'netlab3d.note.';
+  const labNoteDrafts = new Map();
   const prefersReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   const isHostKind = kind => kind === 'pc' || kind === 'server';
   const isGearKind = kind => kind === 'switch' || kind === 'router';
@@ -33,8 +39,8 @@
 
   // 스위치와 라우터 모양 차이는 이 표로만 정함
   const GEAR_MODELS = {
-    switch: { width: 0.9, color: '#3b4a55', faceColor: '#34424c', portStartX: -0.19, portStepX: 0.078, subtitle: '8포트 스위치' },
-    router: { width: 0.6, color: '#3d5a4c', faceColor: '#36503f', portStartX: 0.02, portStepX: 0.11, subtitle: '라우터' },
+    switch: { width: 0.9, color: '#353e45', faceColor: '#303942', portStartX: -0.16, portStepX: 0.076, subtitle: 'ETHERNET SWITCH' },
+    router: { width: 0.6, color: '#4c555b', faceColor: '#404a51', portStartX: 0.04, portStepX: 0.115, subtitle: 'IP ROUTER' },
     ap: { width: 0.4, color: '#4f5964', faceColor: '#47515b', portStartX: 0.1, portStepX: 0.1, subtitle: '무선 AP' },
   };
 
@@ -53,9 +59,9 @@
     container.appendChild(renderer.domElement);
 
     const scene = new THREE.Scene();
-    scene.background = new THREE.Color('#d9d2c5');
+    scene.background = new THREE.Color('#9da9af');
     const camera = new THREE.PerspectiveCamera(42, 1, 0.03, 40);
-    const homeView = { position: new THREE.Vector3(0, 1.72, 2.45), target: new THREE.Vector3(0, 0.84, 0.02) };
+    const homeView = { position: new THREE.Vector3(0.12, 1.53, 2.7), target: new THREE.Vector3(0, 0.95, 0.02) };
     camera.position.copy(homeView.position);
     const controls = new THREE.OrbitControls(camera, renderer.domElement);
     controls.target.copy(homeView.target);
@@ -66,8 +72,8 @@
     controls.maxPolarAngle = Math.PI * 0.49;
     controls.screenSpacePanning = true;
 
-    scene.add(new THREE.HemisphereLight('#fffaf0', '#7f7466', 0.8));
-    const sunLight = new THREE.DirectionalLight('#ffffff', 0.75);
+    scene.add(new THREE.HemisphereLight('#eef5ff', '#6d7277', 1.1));
+    const sunLight = new THREE.DirectionalLight('#fff5e8', 0.56);
     sunLight.position.set(1.6, 3.4, 2.4);
     sunLight.castShadow = true;
     sunLight.shadow.mapSize.set(2048, 2048);
@@ -124,7 +130,7 @@
 
     function createLabelSprite(text, scale = 1) {
       const { context, texture } = createCanvasTexture(512, 128);
-      context.font = '700 54px "Noto Sans KR", sans-serif';
+      context.font = `700 54px ${SCENE_FONT}`;
       const boxWidth = Math.min(500, context.measureText(text).width + 64);
       context.fillStyle = 'rgba(22, 32, 30, 0.84)';
       drawRoundedRect(context, (512 - boxWidth) / 2, 22, boxWidth, 84, 24);
@@ -147,8 +153,8 @@
       boardContext.fillStyle = '#fbfbf8';
       boardContext.fillRect(0, 0, 1024, 420);
       boardContext.fillStyle = '#1f4e8c';
-      boardContext.font = '700 50px "Noto Sans KR", sans-serif';
-      boardContext.fillText(boardContent.title, 48, 90);
+      boardContext.font = `700 50px ${SCENE_FONT}`;
+      boardContext.fillText(boardContent.title, 48, 90, 928);
       boardContext.strokeStyle = '#1f4e8c';
       boardContext.lineWidth = 4;
       boardContext.beginPath();
@@ -156,17 +162,17 @@
       boardContext.lineTo(976, 118);
       boardContext.stroke();
       boardContext.fillStyle = '#c0392b';
-      boardContext.font = '500 38px "Noto Sans KR", sans-serif';
+      boardContext.font = `500 38px ${SCENE_FONT}`;
       boardContent.lines.forEach((line, index) => boardContext.fillText(line, 60, 196 + index * 66, 900));
       board.texture.needsUpdate = true;
     }
 
     function buildRoom() {
-      const floor = new THREE.Mesh(new THREE.PlaneGeometry(16, 16), new THREE.MeshStandardMaterial({ color: '#b3a58e', roughness: 0.95 }));
+      const floor = new THREE.Mesh(new THREE.PlaneGeometry(16, 16), new THREE.MeshStandardMaterial({ color: '#8a969e', roughness: 0.95 }));
       floor.rotation.x = -Math.PI / 2;
       floor.receiveShadow = true;
       scene.add(floor);
-      const wallMaterial = new THREE.MeshStandardMaterial({ color: '#e9e4d9', roughness: 1 });
+      const wallMaterial = new THREE.MeshStandardMaterial({ color: '#d0d9dc', roughness: 1 });
       const wall = new THREE.Mesh(new THREE.PlaneGeometry(16, 6), wallMaterial);
       wall.position.set(0, 3, -1.75);
       scene.add(wall);
@@ -181,18 +187,35 @@
       backWall.rotation.y = Math.PI;
       backWall.position.set(0, 3, 7.6);
       scene.add(backWall);
-      const boardFrame = createBox(2.5, 1.08, 0.03, '#9aa1a6', { castShadow: false });
-      boardFrame.position.set(0, 1.78, -1.73);
+      const baseboard = createBox(15, 0.1, 0.035, '#737f87', { castShadow: false });
+      baseboard.position.set(0, 0.05, -1.72);
+      scene.add(baseboard);
+      // 사무실 창과 벽면 화이트보드
+      const windowFrame = createBox(1.7, 1.28, 0.045, '#74838c');
+      const daylight = createBox(1.61, 1.18, 0.012, '#adc6d0', { castShadow: false });
+      windowFrame.position.set(-2.4, 1.79, -1.71);
+      daylight.position.set(-2.4, 1.79, -1.68);
+      scene.add(windowFrame, daylight);
+      for (const x of [-2.67, -2.13]) {
+        const mullion = createBox(0.025, 1.18, 0.026, '#74838c', { castShadow: false });
+        mullion.position.set(x, 1.79, -1.66);
+        scene.add(mullion);
+      }
+      const boardFrame = createBox(1.84, 0.72, 0.03, '#849199', { castShadow: false });
+      boardFrame.position.set(0.86, 1.68, -1.73);
       scene.add(boardFrame);
-      const boardSurface = new THREE.Mesh(new THREE.PlaneGeometry(2.4, 0.98), new THREE.MeshStandardMaterial({ map: board.texture, roughness: 0.4 }));
-      boardSurface.position.set(0, 1.78, -1.71);
+      const boardSurface = new THREE.Mesh(new THREE.PlaneGeometry(1.76, 0.64), new THREE.MeshStandardMaterial({ map: board.texture, roughness: 0.4 }));
+      boardSurface.position.set(0.86, 1.68, -1.71);
       scene.add(boardSurface);
     }
 
     function buildDesk(width) {
-      const deskTop = createBox(width, 0.04, 1.4, '#c49a68', { roughness: 0.6 });
+      const deskTop = createBox(width, 0.04, 1.4, '#bba78d', { roughness: 0.88 });
       deskTop.position.set(0, DESK_TOP_HEIGHT - 0.02, 0);
       deviceLayer.add(deskTop);
+      const modestyPanel = createBox(width - 0.25, 0.32, 0.035, '#707d84', { roughness: 0.85 });
+      modestyPanel.position.set(0, 0.52, -0.59);
+      deviceLayer.add(modestyPanel);
       for (const legX of [-(width / 2 - 0.07), width / 2 - 0.07]) {
         for (const legZ of [-0.64, 0.64]) {
           const leg = createBox(0.05, DESK_TOP_HEIGHT - 0.04, 0.05, '#4a4f53', { metalness: 0.4 });
@@ -204,12 +227,25 @@
 
     function addPort(group, device, port, localPosition, ledOffset) {
       const pick = { kind: 'port', deviceId: device.id, portName: port.name };
-      const frame = createBox(0.044, 0.036, 0.006, '#8d949a', { castShadow: false });
-      frame.position.set(localPosition.x, localPosition.y, localPosition.z - 0.002);
-      group.add(frame);
-      const socket = makePickable(createBox(0.034, 0.028, 0.012, '#121416', { castShadow: false }), pick, [0.07, 0.05, 0.03]);
+      const socket = makePickable(createBox(0.036, 0.027, 0.008, '#14191d', { castShadow: false }), pick, [0.048, 0.039, 0.016]);
       socket.position.copy(localPosition);
       group.add(socket);
+      // RJ45 테두리와 걸쇠 홈, 안쪽의 여덟 접점을 포트 좌표를 기준으로 조립함
+      for (const direction of [-1, 1]) {
+        const side = createBox(0.004, 0.034, 0.009, '#8c979d', { castShadow: false });
+        const edge = createBox(0.046, 0.003, 0.009, '#8c979d', { castShadow: false });
+        side.position.set(direction * 0.021, 0, 0.004);
+        edge.position.set(0, direction * 0.016, 0.004);
+        socket.add(side, edge);
+      }
+      const latch = createBox(0.017, 0.005, 0.003, '#0a0d10', { castShadow: false });
+      latch.position.set(0, -0.012, 0.0045);
+      socket.add(latch);
+      for (let pin = 0; pin < 8; pin += 1) {
+        const contact = createBox(0.0018, 0.006, 0.001, '#b8a16b', { castShadow: false });
+        contact.position.set((pin - 3.5) * 0.0035, 0.007, 0.0045);
+        socket.add(contact);
+      }
       const led = new THREE.Mesh(new THREE.BoxGeometry(0.012, 0.008, 0.004), new THREE.MeshStandardMaterial({ color: '#30363a', emissive: '#000000' }));
       led.position.set(localPosition.x + ledOffset.x, localPosition.y + ledOffset.y, localPosition.z);
       group.add(led);
@@ -249,7 +285,17 @@
       const driveBay = createBox(0.15, 0.03, 0.004, '#b9bec2', { castShadow: false });
       driveBay.position.set(towerX, 0.3, 0.231);
       group.add(powerButton, driveBay);
-      if (!device.ports[0].wireless) addPort(group, device, device.ports[0], new THREE.Vector3(towerX - 0.02, 0.11, 0.233), new THREE.Vector3(0.042, 0, 0));
+      if (!device.ports[0].wireless) {
+        addPort(group, device, device.ports[0], new THREE.Vector3(towerX - 0.02, 0.11, 0.233), new THREE.Vector3(0.042, 0, 0));
+        const portLabel = createCanvasTexture(256, 64);
+        portLabel.context.fillStyle = '#343f46';
+        portLabel.context.font = '700 39px monospace';
+        portLabel.context.textAlign = 'center';
+        portLabel.context.fillText(device.ports[0].name, 128, 47);
+        const plate = new THREE.Mesh(new THREE.PlaneGeometry(0.098, 0.025), new THREE.MeshBasicMaterial({ map: portLabel.texture, transparent: true }));
+        plate.position.set(towerX - 0.02, 0.076, 0.213);
+        group.add(plate);
+      }
 
       const label = createLabelSprite(device.name);
       label.position.set(0, 0.66, -0.02);
@@ -303,13 +349,14 @@
       const model = GEAR_MODELS[device.kind];
       const group = new THREE.Group();
       const [positionX, positionZ, level = 0] = device.position;
-      const baseY = DESK_TOP_HEIGHT + level * GEAR_STACK_HEIGHT;
+      const rackMounted = isGearKind(device.kind);
+      const baseY = DESK_TOP_HEIGHT + level * GEAR_STACK_HEIGHT + (rackMounted ? 0.035 : 0);
       group.position.set(positionX, baseY, positionZ);
       const devicePick = { kind: 'device', deviceId: device.id };
       const bodyHeight = 0.09;
       const bodyDepth = 0.42;
       const frontZ = bodyDepth / 2;
-      const body = makePickable(createBox(model.width, bodyHeight, bodyDepth, model.color, { metalness: 0.3, roughness: 0.5 }), devicePick);
+      const body = makePickable(createBox(model.width, bodyHeight, bodyDepth, model.color, { metalness: 0.08, roughness: 0.88 }), devicePick);
       body.position.set(0, bodyHeight / 2, 0);
       group.add(body);
 
@@ -322,23 +369,40 @@
       faceContext.fillStyle = model.faceColor;
       faceContext.fillRect(0, 0, canvasWidth, 102);
       faceContext.fillStyle = '#e8eef2';
-      faceContext.font = '700 28px "Noto Sans KR", sans-serif';
+      faceContext.font = `700 28px ${SCENE_FONT}`;
       faceContext.fillText(device.hostName, 34, 44);
-      faceContext.font = '400 18px "Noto Sans KR", sans-serif';
+      faceContext.font = `400 18px ${SCENE_FONT}`;
       faceContext.fillText(model.subtitle, 34, 74);
-      faceContext.font = '600 15px "JetBrains Mono", monospace';
+      faceContext.font = '700 20px "JetBrains Mono", monospace';
       faceContext.textAlign = 'center';
       wiredPorts.forEach((port, index) => {
         const canvasX = ((model.portStartX + index * model.portStepX + model.width / 2) / model.width) * canvasWidth;
-        faceContext.fillText(port.name, canvasX, 94);
+        faceContext.fillText(port.name, canvasX, 24);
       });
       const face = makePickable(new THREE.Mesh(new THREE.PlaneGeometry(model.width, bodyHeight), new THREE.MeshStandardMaterial({ map: facePainter.texture, roughness: 0.6 })), devicePick);
       face.position.set(0, bodyHeight / 2, frontZ + 0.001);
       group.add(face);
 
       wiredPorts.forEach((port, index) => {
-        addPort(group, device, port, new THREE.Vector3(model.portStartX + index * model.portStepX, portY, frontZ + 0.006), new THREE.Vector3(0, 0.03, 0));
+        addPort(group, device, port, new THREE.Vector3(model.portStartX + index * model.portStepX, portY, frontZ + 0.006), new THREE.Vector3(0.032, 0.008, 0));
       });
+      if (rackMounted) {
+        for (const side of [-1, 1]) {
+          const rail = createBox(0.021, bodyHeight + 0.018, 0.021, '#262e34');
+          const ear = createBox(0.039, 0.074, 0.008, '#566169');
+          rail.position.set(side * (model.width / 2 + 0.017), bodyHeight / 2, frontZ - 0.011);
+          ear.position.set(side * (model.width / 2 + 0.006), bodyHeight / 2, frontZ + 0.005);
+          group.add(rail, ear);
+          for (const y of [0.022, 0.069]) {
+            const screw = createBox(0.009, 0.009, 0.004, '#abb4b8', { castShadow: false });
+            screw.position.set(ear.position.x, y, frontZ + 0.011);
+            group.add(screw);
+          }
+        }
+        const shelf = createBox(model.width + 0.06, 0.023, bodyDepth + 0.025, '#252e34');
+        shelf.position.set(0, -0.018, 0);
+        group.add(shelf);
+      }
       if (device.kind === 'ap') {
         // AP 윗면 전원 LED: PoE 나 어댑터로 전기를 받으면 켜짐
         const powerLed = new THREE.Mesh(new THREE.SphereGeometry(0.011, 14, 10), new THREE.MeshStandardMaterial({ color: '#30363a', emissive: '#000000' }));
@@ -348,14 +412,44 @@
       }
 
       // 장비를 위아래로 쌓을 수 있으므로 이름표는 오른쪽 옆에 둠
-      const label = createLabelSprite(device.name, 0.78);
-      label.position.set(model.width / 2 + 0.16, bodyHeight / 2, frontZ);
-      group.add(label);
+      if (!rackMounted) {
+        const label = createLabelSprite(device.name, 0.78);
+        label.position.set(model.width / 2 + 0.16, bodyHeight / 2, frontZ);
+        group.add(label);
+      }
       deviceLayer.add(group);
       group.updateMatrixWorld(true);
 
       const focusTarget = new THREE.Vector3(positionX, baseY + 0.05, positionZ + frontZ);
-      focusViews.set(device.id, { target: focusTarget, position: focusTarget.clone().add(new THREE.Vector3(0, 0.3, 0.8)) });
+      focusViews.set(device.id, { target: focusTarget, position: focusTarget.clone().add(new THREE.Vector3(0, 0.11, 0.83)) });
+    }
+
+    function buildRacks(devices) {
+      const stacks = new Map();
+      for (const device of devices.filter(item => isGearKind(item.kind))) {
+        const [x, z, level = 0] = device.position;
+        const key = `${x}|${z}`;
+        const stack = stacks.get(key) ?? { x, z, width: 0, level: 0 };
+        stack.width = Math.max(stack.width, GEAR_MODELS[device.kind].width);
+        stack.level = Math.max(stack.level, level);
+        stacks.set(key, stack);
+      }
+      for (const { x, z, width, level } of stacks.values()) {
+        const height = Math.max(0.29, (level + 1) * GEAR_STACK_HEIGHT + 0.075);
+        const postOffset = width / 2 + 0.04;
+        for (const side of [-1, 1]) {
+          const upright = createBox(0.027, height, 0.035, '#28333a');
+          upright.position.set(x + side * postOffset, DESK_TOP_HEIGHT + height / 2, z + 0.16);
+          const rear = createBox(0.027, height, 0.035, '#303a40');
+          rear.position.set(x + side * postOffset, upright.position.y, z - 0.22);
+          const sideBrace = createBox(0.027, 0.022, 0.415, '#303a40');
+          sideBrace.position.set(upright.position.x, DESK_TOP_HEIGHT + height - 0.011, z - 0.03);
+          deviceLayer.add(upright, rear, sideBrace);
+        }
+        const rearBrace = createBox(width + 0.107, 0.027, 0.027, '#303a40');
+        rearBrace.position.set(x, DESK_TOP_HEIGHT + height - 0.014, z - 0.22);
+        deviceLayer.add(rearBrace);
+      }
     }
 
     function buildCables(topology) {
@@ -367,7 +461,12 @@
         deviceLayer.add(tube);
         const connectorColor = new THREE.Color(cable.color).lerp(new THREE.Color('#ffffff'), 0.35);
         const connectors = [0, 1].map(endIndex => {
-          const connector = makePickable(createBox(0.03, 0.024, 0.055, connectorColor), { kind: 'connector', cableId: cable.id, endIndex }, [0.08, 0.06, 0.1]);
+          const connector = makePickable(createBox(0.032, 0.024, 0.036, connectorColor, { roughness: 0.9 }), { kind: 'connector', cableId: cable.id, endIndex }, [0.043, 0.036, 0.065]);
+          const nose = createBox(0.027, 0.019, 0.022, '#667178', { castShadow: false });
+          nose.position.z = -0.024;
+          const clip = createBox(0.013, 0.004, 0.028, '#a5afb6', { castShadow: false });
+          clip.position.set(0, 0.013, -0.008);
+          connector.add(nose, clip);
           deviceLayer.add(connector);
           return connector;
         });
@@ -381,6 +480,7 @@
       [portAnchors, ledMeshes, screenPainters, focusViews, cableVisuals].forEach(map => map.clear());
       buildDesk(topology.deskWidth);
       deskHalfWidth = topology.deskWidth / 2;
+      buildRacks(topology.devices);
       for (const device of topology.devices) {
         if (device.kind === 'pc') buildPc(device);
         else if (device.kind === 'server') buildServer(device);
@@ -398,7 +498,7 @@
         const anchor = portAnchors.get(`${end.deviceId}|${end.portName}`).getWorldPosition(new THREE.Vector3());
         const lead = anchor.clone().add(new THREE.Vector3(0, -0.03, 0.15));
         lead.y = Math.max(lead.y, floorHeight);
-        return { plugged: true, connector: anchor.clone().add(new THREE.Vector3(0, 0, 0.022)), tail: anchor.clone().add(new THREE.Vector3(0, 0, 0.05)), lead };
+        return { plugged: true, connector: anchor.clone().add(new THREE.Vector3(0, 0, 0.033)), tail: anchor.clone().add(new THREE.Vector3(0, 0, 0.051)), lead };
       }
       const [homeX, homeZ] = cable.homes[endIndex];
       const home = new THREE.Vector3(homeX, floorHeight, homeZ);
@@ -414,28 +514,29 @@
       const curve = new THREE.CatmullRomCurve3([poses[0].tail, poses[0].lead, middle, poses[1].lead, poses[1].tail]);
       visual.tube.geometry.dispose();
       visual.tube.geometry = new THREE.TubeGeometry(curve, 72, 0.0065, 8, false);
-      poses.forEach((pose, endIndex) => visual.connectors[endIndex].position.copy(pose.connector));
+      poses.forEach((pose, endIndex) => {
+        const connector = visual.connectors[endIndex];
+        connector.position.copy(pose.connector);
+        connector.rotation.y = pose.plugged ? 0 : Math.PI;
+      });
     }
 
     function paintPcScreen(device, linkUp) {
       const { context, texture } = screenPainters.get(device.id);
-      const gradient = context.createLinearGradient(0, 0, 512, 320);
-      gradient.addColorStop(0, '#16406b');
-      gradient.addColorStop(1, '#2d7ab7');
-      context.fillStyle = gradient;
+      context.fillStyle = '#263b46';
       context.fillRect(0, 0, 512, 320);
       context.fillStyle = '#ffffff';
-      context.font = '700 38px "Noto Sans KR", sans-serif';
+      context.font = `700 38px ${SCENE_FONT}`;
       context.fillText(device.name, 32, 58);
       if (device.ip.mode === 'dhcp') {
-        context.font = '600 20px "Noto Sans KR", sans-serif';
+        context.font = `600 20px ${SCENE_FONT}`;
         context.fillText('DHCP 자동', 360, 56);
       }
-      context.font = '400 23px "Noto Sans KR", sans-serif';
+      context.font = `400 23px ${SCENE_FONT}`;
       context.fillText(`IP 주소     ${device.ip.address || '없음'}`, 32, 108);
       context.fillText(`마스크       ${device.ip.mask || '없음'}`, 32, 142);
       context.fillText(`게이트웨이  ${device.ip.gateway || '없음'}`, 32, 176);
-      context.font = '400 19px "Noto Sans KR", sans-serif';
+      context.font = `400 19px ${SCENE_FONT}`;
       context.fillStyle = 'rgba(255,255,255,0.8)';
       context.fillText('화면을 클릭하면 IP 설정, 명령 프롬프트, 웹 브라우저', 32, 222);
       context.fillStyle = 'rgba(8, 16, 24, 0.82)';
@@ -445,7 +546,7 @@
       context.arc(36, 291, 10, 0, Math.PI * 2);
       context.fill();
       context.fillStyle = '#ffffff';
-      context.font = '500 22px "Noto Sans KR", sans-serif';
+      context.font = `500 22px ${SCENE_FONT}`;
       context.fillText(linkUp ? '네트워크 케이블 연결됨' : '네트워크 케이블이 분리됨', 58, 299);
       texture.needsUpdate = true;
     }
@@ -459,7 +560,7 @@
       context.fillText(device.hostName, 18, 44);
       context.font = '500 24px "JetBrains Mono", monospace';
       context.fillText(device.ip.address || 'NO IP', 18, 88);
-      context.font = '500 22px "Noto Sans KR", sans-serif';
+      context.font = `500 22px ${SCENE_FONT}`;
       context.fillText(device.screenText ?? '웹, DNS 서비스', 18, 128);
       context.fillStyle = linkUp ? '#43d17a' : '#ff6b5e';
       context.fillText(linkUp ? 'LINK UP' : 'LINK DOWN', 18, 172);
@@ -585,7 +686,7 @@
     window.addEventListener('keydown', event => {
       const action = WALK_KEYS[event.code];
       if (!action || event.ctrlKey || event.metaKey || event.altKey) return;
-      if (event.target.closest?.('input, textarea, select, [contenteditable="true"]')) return;
+      if (event.target.closest?.('input, textarea, select, [contenteditable="true"], [role="separator"]')) return;
       // 회사 구성도 화면처럼 3D 무대가 숨어 있으면 키를 가로채지 않음
       if (!container.offsetParent) return;
       event.preventDefault();
@@ -682,7 +783,7 @@
           mesh.material.emissive.set('#000000');
         }
       }
-      renderer.render(scene, camera);
+      if (container.offsetParent) renderer.render(scene, camera);
     }
 
     buildRoom();
@@ -699,7 +800,9 @@
         if (!view) return;
         isAtHomeView = false;
         stopWalking();
-        goTo(view);
+        const fit = Math.max(1, 1.45 / camera.aspect);
+        const position = view.position.clone().sub(view.target).multiplyScalar(fit).add(view.target);
+        goTo({ target: view.target, position });
       },
       resetView() {
         isAtHomeView = true;
@@ -759,6 +862,11 @@
   const escapeHtml = value => String(value ?? '').replace(/[&<>"']/g, character => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[character]);
 
   const labsById = new Map(LAB_DEFINITIONS.map(lab => [lab.id, lab]));
+  const course = courseGroups(LAB_DEFINITIONS);
+  const orderedLabs = course.flatMap(section => section.labs);
+  const displayNumbers = new Map(orderedLabs.map((lab, index) => [lab.id, index + 1]));
+  const stageFor = lab => course.find(section => section.labs.includes(lab));
+  let pageMode = 'home';
   const uiState = {
     activeTab: 'lesson',
     selectedEnd: null,
@@ -783,6 +891,7 @@
   let terminalSessions = {};
   let browserPages = {};
   const savedProgress = loadSavedProgress();
+  let storedSession = readSession();
 
   function loadSavedProgress() {
     try {
@@ -802,9 +911,31 @@
     }
   }
 
-  function storeProgress() {
+  function readSession() {
     try {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify({ completedLabIds: [...savedProgress.completedLabIds], lastLabId: baseLab.id }));
+      const saved = JSON.parse(browserStorage()?.getItem(SESSION_KEY) ?? 'null');
+      const lab = labsById.get(saved?.labId);
+      if (lab && saved.world?.devices && saved.world?.cables && saved.world?.topology
+          && Array.isArray(saved.world.events) && Number.isInteger(saved.progress?.stepIndex)) return saved;
+    } catch (error) {
+      // 진행 기록은 별도 키에 있으므로 마지막 작업만 새로 시작할 수 있음
+    }
+    return null;
+  }
+
+  function storeProgress() {
+    savedProgress.lastLabId = baseLab.id;
+    try {
+      const storage = browserStorage();
+      if (!storage) return;
+      storage.setItem(STORAGE_KEY, JSON.stringify({ completedLabIds: [...savedProgress.completedLabIds], lastLabId: baseLab.id }));
+      // 뷰에서 다시 계산하는 STP/포트 채널 Map을 제외하고 시뮬레이션과 콘솔 상태를 저장함
+      const { stp, stpSignature, etherChannels, ...snapshot } = world;
+      storage.setItem(SESSION_KEY, JSON.stringify({
+        labId: baseLab.id, mode: uiState.labMode, world: snapshot, progress, terminalSessions, browserPages,
+        activeTab: uiState.activeTab, selectedEnd: uiState.selectedEnd, traceIndex: uiState.traceIndex,
+        captureOpen: uiState.captureOpen,
+      }));
     } catch (error) {
       // 저장소를 쓸 수 없는 환경이면 진행 기록 없이 계속함
     }
@@ -820,6 +951,8 @@
   /* 실습 시작과 진행 */
 
   function startLab(labId, mode = 'guided', options = {}) {
+    closeLabNote();
+    storedSession = null;
     baseLab = labsById.get(labId) ?? LAB_DEFINITIONS[0];
     uiState.labMode = mode === 'review' && baseLab.review ? 'review' : 'guided';
     currentLab = uiState.labMode === 'review' ? reviewLabOf(baseLab) : baseLab;
@@ -828,6 +961,7 @@
     freeState.lastResult = null;
     progress = createProgress(world);
     terminalSessions = {};
+    resetTerminalInput();
     browserPages = {};
     uiState.selectedEnd = null;
     uiState.deviceCardId = null;
@@ -844,6 +978,32 @@
     stage?.setBoard(labHeading(currentLab), world.topology.boardLines ?? []);
     stage?.resetView();
     commit();
+    writePageHash();
+  }
+
+  function restoreSession(saved) {
+    baseLab = labsById.get(saved.labId);
+    uiState.labMode = saved.mode === 'review' && baseLab.review ? 'review' : 'guided';
+    currentLab = uiState.labMode === 'review' ? reviewLabOf(baseLab) : baseLab;
+    world = { ...saved.world, stp: null, stpSignature: '' };
+    progress = saved.progress;
+    terminalSessions = saved.terminalSessions ?? {};
+    browserPages = saved.browserPages ?? {};
+    uiState.selectedEnd = saved.selectedEnd;
+    uiState.traceIndex = saved.traceIndex ?? 0;
+    uiState.captureOpen = Boolean(saved.captureOpen);
+    uiState.captureDraft = world.capture?.filterText ?? '';
+    uiState.viewedTraceAt = world.lastTrace?.sequence ?? 0;
+    if (currentLab.free) PacketLab.ensureCapture(world, currentLab);
+    stage?.setBoard(labHeading(currentLab), world.topology.boardLines ?? []);
+    selectTab(['diagram', 'devices'].includes(saved.activeTab) ? saved.activeTab : 'lesson', false);
+    storedSession = null;
+    commit();
+  }
+
+  function resetLab() {
+    startLab(baseLab.id, uiState.labMode);
+    showToast('실습을 처음 상태로 되돌렸습니다.');
   }
 
   function commit() {
@@ -854,7 +1014,7 @@
     if (result.regressed) showToast('완료했던 단계의 조건이 다시 깨졌습니다. 체크리스트를 확인하세요.', 'bad');
     if (result.finishedNow && !savedProgress.completedLabIds.has(currentLab.id)) {
       savedProgress.completedLabIds.add(currentLab.id);
-      showToast(`${currentLab.number ? `실습 ${currentLab.number}` : currentLab.title}${currentLab.isReview ? ' 복습' : ''} 완료!`, 'ok');
+      showToast(`${labProgressLabel(currentLab)} 완료!`, 'ok');
     }
     stage?.sync(world, uiState.selectedEnd);
     renderLabSelect();
@@ -885,7 +1045,10 @@
   }
 
   const textOf = value => resolveText(value, world, progress.enteredSequence);
-  const labHeading = lab => (lab.number ? `실습 ${lab.number}. ${lab.title}` : lab.title);
+  const displayTitle = lab => lab.title.replace(/^(리눅스|패킷 분석) \d+:\s*|^시연:\s*/u, '');
+  const displayNumber = lab => displayNumbers.get(lab.baseId ?? lab.id);
+  const labHeading = lab => displayNumber(lab) ? `실습 ${displayNumber(lab)}. ${displayTitle(lab)}` : displayTitle(lab);
+  const labProgressLabel = lab => `실습 ${displayNumber(lab)}${lab.isReview ? ' 복습' : ''}`;
 
   /* 상태 설명 문구 */
 
@@ -939,23 +1102,86 @@
     }
     return `<button type="button" class="small${primaryFirst ? ' primary' : ''}" data-action="open-pc" data-device="${device.id}" data-view="ip">IP 설정</button>
       <button type="button" class="small" data-action="open-pc" data-device="${device.id}" data-view="terminal">${LinuxLab.isLinux(world, device.id) ? '터미널 (리눅스)' : '명령 프롬프트'}</button>
-      <button type="button" class="small" data-action="open-pc" data-device="${device.id}" data-view="browser">웹 브라우저</button>`;
+      <button type="button" class="small" data-action="open-pc" data-device="${device.id}" data-view="browser">웹 브라우저</button>
+      ${device.services?.print ? `<button type="button" class="small" data-action="restart-printer" data-device="${device.id}">프린터 재시작</button>` : ''}`;
   }
 
   /* 상단 실습 선택 */
 
   function renderLabSelect() {
     const groups = new Map();
-    for (const lab of LAB_DEFINITIONS) {
+    for (const lab of [...orderedLabs, labsById.get('free-sandbox')]) {
       const doneText = savedProgress.completedLabIds.has(lab.id) ? ' (완료)' : '';
       const reviewText = savedProgress.completedLabIds.has(`${lab.id}#review`) ? ' (복습 완료)' : '';
-      const option = `<option value="${escapeHtml(lab.id)}"${lab === baseLab ? ' selected' : ''}>${lab.number ? `${lab.number}. ` : ''}${escapeHtml(lab.title)}${doneText}${reviewText}</option>`;
-      if (!groups.has(lab.group)) groups.set(lab.group, []);
-      groups.get(lab.group).push(option);
+      const option = `<option value="${escapeHtml(lab.id)}"${lab === baseLab ? ' selected' : ''}>${displayNumber(lab) ? `${displayNumber(lab)}. ` : ''}${escapeHtml(displayTitle(lab))}${doneText}${reviewText}</option>`;
+      const group = stageFor(lab)?.title ?? '자유 실습실';
+      if (!groups.has(group)) groups.set(group, []);
+      groups.get(group).push(option);
     }
     const groupHtml = [...groups].map(([group, options]) => `<optgroup label="${escapeHtml(group)}">${options.join('')}</optgroup>`).join('');
     const roadmapOptions = LAB_ROADMAP.map(item => `<option disabled>${item.number}. ${escapeHtml(item.title)} (준비 중)</option>`);
     elements.labSelect.innerHTML = groupHtml + roadmapOptions.join('');
+  }
+
+  function homeSelection() {
+    const active = baseLab ?? labsById.get(storedSession?.labId);
+    if (active) {
+      const activeProgress = progress ?? storedSession.progress;
+      const review = currentLab?.isReview ?? storedSession?.mode === 'review';
+      const steps = review ? active.review.steps : active.steps;
+      if (!steps.length || activeProgress.stepIndex < steps.length) {
+        return { lab: active, step: steps[activeProgress.stepIndex], index: activeProgress.stepIndex, total: steps.length, resume: true, review };
+      }
+    }
+    return { lab: orderedLabs[0], resume: false };
+  }
+
+  function renderHome() {
+    const { lab, step, index, total, resume, review } = homeSelection();
+    const stageLine = resume ? (step ? `진행 중 (${index + 1}/${total}단계)` : '저장된 작업대') : '난이도 기초';
+    const task = step ? step.instruction : resume ? '마지막 작업대의 장비와 배선을 엽니다.' : '두 PC를 스위치에 연결하고, 링크 LED를 확인한 뒤 Ping을 보내세요.';
+    byId('home-topology').hidden = resume;
+    byId('home-task').innerHTML = `
+      <div class="home-task-copy">
+        ${resume ? '' : '<p class="home-eyebrow">첫 실습</p>'}
+        <h2 id="home-heading" tabindex="-1">${escapeHtml(displayTitle(lab))}${review ? ' 복습' : ''}</h2>
+        <p class="home-step">${stageLine}</p><p class="home-task-description">${task}</p>
+      </div>
+      <button type="button" class="${resume ? 'home-resume-action' : 'primary'}" data-action="${resume ? 'resume-lab' : 'workbook-open'}" data-option="${escapeHtml(lab.id)}">${resume ? '이어서 하기' : '랜선 연결 실습 시작'}</button>`;
+  }
+
+  function renderWorkbook() {
+    const filter = byId('workbook-topic');
+    const topic = filter.value;
+    const ccnaOnly = byId('workbook-ccna').checked;
+    const kind = byId('workbook-kind').value;
+    const previouslyOpen = new Set([...byId('workbook-list').querySelectorAll('details[open]')].map(section => section.id));
+    const entries = orderedLabs.map(lab => ({ lab, ...workbookDetails(lab) }));
+    const topics = [...new Set(entries.map(entry => entry.topic))];
+    filter.innerHTML = '<option value="">전체 주제</option>' + topics.map(name => `<option>${escapeHtml(name)}</option>`).join('');
+    filter.value = topic;
+    const done = lab => savedProgress.completedLabIds.has(lab.id);
+    const filtered = entries.filter(entry => (!topic || entry.topic === topic) && (!ccnaOnly || entry.lab.ccna?.length) && (!kind || entry.lab[kind]));
+    byId('workbook-progress').textContent = `완료 ${filtered.filter(({ lab }) => done(lab)).length} / ${filtered.length}개`;
+    const sections = course.map((section, index) => ({
+      ...section, index, rows: filtered.filter(({ lab }) => section.labs.includes(lab)),
+    })).filter(section => section.rows.length);
+    byId('workbook-list').innerHTML = sections.map((section, index) => {
+      const id = `course-${section.id}`;
+      const open = kind || topic || ccnaOnly || previouslyOpen.has(id) || (!previouslyOpen.size && index === 0);
+      return `<details class="workbook-stage" id="${id}"${open ? ' open' : ''}>
+        <summary><strong>${section.index + 1}. ${section.title}</strong><small>${section.rows.length}개</small></summary>
+        <p>${section.goal}</p>
+        <ol class="workbook-list">${section.rows.map(({ lab, topic, level }) => {
+          const label = done(lab) ? '다시 풀기' : '열기';
+          const review = savedProgress.completedLabIds.has(`${lab.id}#review`) ? '<span>복습 완료</span>' : '';
+          return `<li class="workbook-row"><div>
+            <h4>${escapeHtml(labHeading(lab))}</h4><p>${escapeHtml(lab.learning ?? lab.goal)}</p>
+            <div class="workbook-meta"><span>${escapeHtml(topic)}</span><span>${escapeHtml(level)}</span>
+              ${lab.ccna?.length ? '<span class="ccna-tag">CCNA</span>' : ''}<span>${done(lab) ? '완료' : '미완료'}</span>${review}</div>
+          </div><button type="button" class="small" data-action="workbook-open" data-option="${escapeHtml(lab.id)}" aria-label="${escapeHtml(labHeading(lab) + ' ' + label)}">${label}</button></li>`;
+        }).join('')}</ol></details>`;
+    }).join('') || '<p>조건에 맞는 실습이 없습니다.</p>';
   }
 
   /* CCNA 실습 공통 조각: 상황, 명령 안내, 정리 보고서, 시험 범위 */
@@ -964,7 +1190,7 @@
 
   function situationHtml() {
     if (!currentLab.situation) return '';
-    return `<div class="situation"><b>${currentLab.isReview ? '복습 상황' : '회사 상황'}</b>${escapeHtml(currentLab.situation)}</div>`;
+    return `<div class="situation"><b>${currentLab.isReview ? '복습 상황' : currentLab.number === 1 ? '업무 요청' : '회사 상황'}</b>${escapeHtml(currentLab.situation)}</div>`;
   }
 
   function commandGuideHtml(guide) {
@@ -996,7 +1222,9 @@
       const badge = item.v11 && item.v20 ? '<span class="badge both">공통</span>' : item.v11 ? '<span class="badge v11">v1.1 에만</span>' : '<span class="badge v20">v2.0 에만</span>';
       return `<tr><td>${escapeHtml(item.topic)} ${badge}</td><td>${escapeHtml(item.v11 ?? '없음')}</td><td>${escapeHtml(item.v20 ?? '없음')}</td></tr>`;
     }).join('');
-    return `<details class="ccna" open><summary>CCNA 200-301 시험 범위 연결</summary>
+    const previous = elements.lessonTab.querySelector(".ccna");
+    const isOpen = previous?.dataset.lab === currentLab.id && previous.open;
+    return `<details class="ccna" data-lab="${escapeHtml(currentLab.id)}"${isOpen ? " open" : ""}><summary>CCNA 200-301 시험 범위 연결</summary>
       ${topics.length ? `<table class="ccna-table"><thead><tr><th>주제</th><th>v1.1</th><th>v2.0</th></tr></thead><tbody>${rows}</tbody></table>` : ''}
       ${baseLab.support ? `<p class="support-note"><b>참고</b>${escapeHtml(baseLab.support)}</p>` : ''}
       <p class="muted small-note">항목 번호는 Cisco 공식 시험 주제 PDF 기준입니다 (${escapeHtml(CCNA_EXAM_INFO.checkedOn)} 확인). ${escapeHtml(CCNA_EXAM_INFO.note)}</p></details>`;
@@ -1016,18 +1244,18 @@
       html += `<details class="just-done"${progress.stepIndex >= steps.length ? '' : ' open'}><summary>방금 완료한 단계: 왜 그럴까요?</summary><p>${textOf(doneStep.explanation)}</p></details>`;
     }
     if (progress.stepIndex >= steps.length) {
-      const nextLab = baseLab.free ? null : LAB_DEFINITIONS[LAB_DEFINITIONS.indexOf(baseLab) + 1];
+      const nextLab = orderedLabs[orderedLabs.indexOf(baseLab) + 1];
       const reviewButton = baseLab.review && !currentLab.isReview
         ? '<button type="button" class="primary" data-action="set-mode" data-view="review">복습: 같은 개념, 새 장애</button>' : '';
-      html += `<p class="card-label">${escapeHtml(currentLab.number ? `실습 ${currentLab.number}` : currentLab.title)}${currentLab.isReview ? ' 복습' : ''} 완료</p>
-        <p class="instruction">${escapeHtml(currentLab.title)} ${currentLab.isReview ? '복습을' : '실습을'} 마쳤습니다.</p>
+      html += `<p class="card-label">${escapeHtml(labProgressLabel(currentLab))} 완료</p>
+        <p class="instruction">${escapeHtml(displayTitle(currentLab))} ${currentLab.isReview ? '복습을' : '실습을'} 마쳤습니다.</p>
         <p>${currentLab.summary}</p>${reportHtml()}
-        <div class="hint-row">${reviewButton}${nextLab ? `<button type="button"${reviewButton ? '' : ' class="primary"'} data-action="next-lab">다음 실습: ${escapeHtml(nextLab.title)}</button>` : `<span>${baseLab.free ? '같은 구성에서 계속 바꿔 보며 실험해 보세요.' : '모든 실습을 마쳤습니다.'}</span>`}
-        <button type="button" data-action="reset-lab">처음부터 다시</button></div>`;
+        <div class="hint-row">${reviewButton}${nextLab ? `<button type="button"${reviewButton ? '' : ' class="primary"'} data-action="next-lab">다음 추천 실습 <span class="next-lab-name">${escapeHtml(labHeading(nextLab))}</span></button>` : `<span>${baseLab.free ? '같은 구성에서 계속 바꿔 보며 실험해 보세요.' : '모든 실습을 마쳤습니다.'}</span>`}
+        <button type="button" data-action="go-home">홈으로</button><button type="button" data-action="reset-lab">처음부터 다시</button></div>`;
     } else {
       const step = steps[progress.stepIndex];
       const hintLabels = ['힌트 1: 어디를 볼까요?', '힌트 2: 어떻게 확인할까요?', '정답 보기'];
-      html += `<div class="card-head-row"><p class="card-label">${currentLab.number ? `실습 ${currentLab.number}${currentLab.isReview ? ' 복습' : ''}.` : '시연 예제.'} 지금 할 일 (${progress.stepIndex + 1}/${steps.length})</p>${modeToggleHtml()}</div>
+      html += `<div class="card-head-row"><p class="card-label">${escapeHtml(labProgressLabel(currentLab))} 지금 할 일 (${progress.stepIndex + 1}/${steps.length})</p>${modeToggleHtml()}</div>
         ${progress.stepIndex === 0 ? situationHtml() : ''}<p class="instruction">${step.instruction}</p>`;
       // 따라 하기는 명령 안내를 바로 보여 주고, 복습은 힌트 2 에서만 보여 줌
       if (step.command && (!currentLab.isReview || progress.hintLevel >= 2)) html += commandGuideHtml(step.command);
@@ -1036,6 +1264,9 @@
         html += `<p class="quiz-question"><b>${step.quiz.acceptAny ? '예상하기 (정답 확인 없이 기록만 하고, 다음 단계에서 직접 확인합니다)' : '예상 문제'}</b>${textOf(step.quiz.question)}</p>
           <div class="quiz-options">${options.map(option => `<button type="button" data-action="quiz-answer" data-option="${escapeHtml(option)}">${escapeHtml(option)}</button>`).join('')}</div>`;
       }
+      const shortcut = step.shortcut;
+      if (shortcut) html += `<button type="button" class="small primary" data-action="open-pc" data-device="${escapeHtml(shortcut.deviceId)}" data-view="terminal">${escapeHtml(shortcut.label)}</button>`;
+      else if (currentLab.number === 1 && progress.stepIndex < 2) html += '<button type="button" class="small" data-action="open-device-list">장비 목록에서 연결하기</button>';
       html += `<div class="hint-row">${progress.hintLevel < 3 ? `<button type="button" class="small" data-action="hint">${hintLabels[progress.hintLevel]}</button>` : ''}</div>`;
       if (progress.hintLevel >= 1) html += `<p class="hint-text"><b>힌트 1: 어디를 볼까요?</b>${textOf(step.hints[0])}</p>`;
       if (progress.hintLevel >= 2) html += `<p class="hint-text"><b>힌트 2: 어떻게 확인할까요?</b>${textOf(step.hints[1])}</p>`;
@@ -1074,17 +1305,18 @@
       })
       .join('');
     elements.lessonTab.innerHTML = `
-      <p class="group-label">${escapeHtml(baseLab.group)}${currentLab.isReview ? ' / 복습 모드' : ''}</p>
+      <p class="group-label">${escapeHtml(stageFor(baseLab)?.title ?? baseLab.group)}${currentLab.isReview ? ' / 복습 모드' : ''}</p>
       <h2>${escapeHtml(labHeading(currentLab))}</h2>
       <p class="goal"><strong>목표</strong> ${escapeHtml(currentLab.goal)}</p>
-      ${situationHtml()}${ccnaHtml()}
+      ${currentLab.number === 1 ? '' : situationHtml()}
       <details class="terms" open><summary>처음 보는 용어</summary><dl>${terms}</dl></details>
       <h3>지금 장비 상태</h3>
       <ul class="status-list">${hostStatus}</ul>
       <h3>체크리스트 (${Math.min(progress.stepIndex, steps.length)}/${steps.length})</h3>
       <ol class="steps">${stepItems}</ol>
       ${complete ? `<div class="summary"><strong>정리</strong><p>${currentLab.summary}</p>${reportHtml()}</div>` : ''}
-      <div class="panel-actions"><button type="button" data-action="reset-lab">이 실습 처음부터</button></div>`;
+      <div class="panel-actions"><button type="button" data-action="reset-lab">이 실습 처음부터</button></div>
+      ${ccnaHtml()}`;
   }
 
   /* 장비 목록 탭 */
@@ -1109,7 +1341,7 @@
       return `<article class="device-block">
         <h3>${escapeHtml(device.name)}</h3>
         <p class="muted">${escapeHtml(device.description)}${isHostKind(device.kind) ? ` 현재 ${escapeHtml(formatIp(device))}` : ''}</p>
-        <div class="button-row"><button type="button" class="small" data-action="inspect" data-device="${device.id}">3D에서 보기</button>${deviceButtons(device, false)}</div>
+        <div class="button-row"><button type="button" class="small" data-action="inspect" data-view="stage" data-device="${device.id}">3D에서 보기</button>${deviceButtons(device, false)}</div>
         <table class="port-table"><tbody>${portRows}</tbody></table></article>`;
     }).join('');
 
@@ -1381,6 +1613,7 @@
 
   // 장비, 랜선이 바뀌어 world 를 새로 만든 경우. 사라진 장비를 보던 창과 카드는 닫음
   function replaceWorld(nextWorld) {
+    if (world !== nextWorld) resetTerminalInput();
     world = nextWorld;
     if (uiState.deviceCardId && !world.devices[uiState.deviceCardId]) uiState.deviceCardId = null;
     if (uiState.pcWindow.deviceId && !world.devices[uiState.pcWindow.deviceId]) closePcWindow();
@@ -1603,8 +1836,8 @@
     }).join('');
     const terms = currentLab.terms.map(term => `<dt>${escapeHtml(term.term)} <span>(${escapeHtml(term.english)})</span></dt><dd>${term.meaning}</dd>`).join('');
     elements.lessonTab.innerHTML = `
-      <p class="group-label">자유 실습실${currentLab.packet || currentLab.linux ? ` / ${escapeHtml(baseLab.group)}` : ''}${currentLab.isReview ? ' / 복습 모드' : ''}</p>
-      <h2>${escapeHtml(currentLab.title)}</h2>
+      <p class="group-label">${escapeHtml(stageFor(baseLab)?.title ?? '자유 실습실')}${currentLab.isReview ? ' / 복습 모드' : ''}</p>
+      <h2>${escapeHtml(labHeading(currentLab))}</h2>
       <p class="goal"><strong>목표</strong> ${escapeHtml(currentLab.goal)}</p>
       ${situationHtml()}
       ${steps.length ? `<h3>체크리스트 (${Math.min(progress.stepIndex, steps.length)}/${steps.length})</h3><ol class="steps">${stepItems}</ol>` : ''}
@@ -1926,15 +2159,20 @@
     const portLines = device.ports.map(port => {
       const portState = describePort(device.id, port.name);
       const settingText = portSettingText(device, port.name);
-      return `<li><span class="dot${portState.linkUp ? ' on' : ''}"></span><span><strong>${escapeHtml(port.name)}</strong>${settingText ? ` <b>${escapeHtml(settingText)}</b>` : ''} ${escapeHtml(portState.text)}</span></li>`;
+      const found = findCableAt(world, device.id, port.name);
+      const action = port.wireless ? '' : found
+        ? `<button type="button" class="small" data-action="unplug" data-cable="${found.cable.id}" data-end="${found.endIndex}" aria-label="${escapeHtml(port.name)} 랜선 뽑기">뽑기</button>`
+        : uiState.selectedEnd ? `<button type="button" class="small primary" data-action="plug-here" data-device="${device.id}" data-port="${escapeHtml(port.name)}" aria-label="${escapeHtml(port.name)}에 꽂기">꽂기</button>` : '';
+      return `<li><span class="dot${portState.linkUp ? ' on' : ''}"></span><strong>${escapeHtml(port.name)}</strong>
+        <small>${escapeHtml(portState.text)}${settingText ? ` (${escapeHtml(settingText)})` : ''}</small>${action}</li>`;
     }).join('');
     const firstPort = device.ports[0];
     elements.deviceCard.hidden = false;
     elements.deviceCard.innerHTML = `<div class="card-head"><h3>${escapeHtml(device.name)}</h3><button type="button" class="small close" data-action="close-device-card" aria-label="장비 정보 닫기">닫기</button></div>
-      <p>${escapeHtml(device.description)}</p>
-      <p><strong>${escapeHtml(firstPort?.label ?? '')}</strong> ${escapeHtml(firstPort?.role ?? '')}</p>
+      <ul class="port-lines quick-ports" aria-label="확대 장비 포트 목록">${portLines}</ul><div class="button-row">${deviceButtons(device, true)}</div>
       ${device.kind === 'ap' ? apDetailHtml(device) : ''}${device.services?.syslog ? syslogHtml(device) : ''}
-      <ul class="port-lines">${portLines}</ul><div class="button-row">${deviceButtons(device, true)}</div>`;
+      <details class="device-details"><summary>장비 설명</summary><p>${escapeHtml(device.description)}</p>
+      <p><strong>${escapeHtml(firstPort?.label ?? '')}</strong> ${escapeHtml(firstPort?.role ?? '')}</p></details>`;
   }
 
   const clockText = seconds => {
@@ -2036,6 +2274,7 @@
   }
 
   function handlePick(pick) {
+    handleHover(null);
     if (!pick) return;
     if (pick.kind === 'connector') {
       const isPlugged = Boolean(world.cables[pick.cableId].ends[pick.endIndex]);
@@ -2101,8 +2340,16 @@
     switch (action) {
       case 'hint': progress.hintLevel = Math.min(3, progress.hintLevel + 1); commit(); break;
       case 'quiz-answer': handleQuizAnswer(option); break;
-      case 'next-lab': startLab(LAB_DEFINITIONS[LAB_DEFINITIONS.indexOf(baseLab) + 1].id); break;
-      case 'reset-lab': startLab(baseLab.id, uiState.labMode); showToast('실습을 처음 상태로 되돌렸습니다.'); break;
+      case 'next-lab': launchLab(orderedLabs[orderedLabs.indexOf(baseLab) + 1].id); break;
+      case 'reset-lab': resetLab(); break;
+      case 'restart-printer': restartPrinter(world, device); commit(); showToast(`프린터 재시작 후 주소 ${world.devices[device].ip.address || '없음'}`, 'ok'); break;
+      case 'workbook-open': launchLab(option); break;
+      case 'resume-lab': resumeLab(); break;
+      case 'open-free': launchLab('free-sandbox', 'guided', { start: option }); break;
+      case 'open-device-list': selectTab('devices'); elements.devicesTab.scrollIntoView({ block: 'start' }); break;
+      case 'go-home': setMode('home'); break;
+      case 'open-company': setMode('diagram'); break;
+      case 'open-course': openCourse(option); break;
       case 'set-mode':
         startLab(baseLab.id, view);
         showToast(view === 'review' ? '복습 모드: 같은 개념에 새 장애가 들어 있습니다. 명령 안내는 힌트 2 에서 보입니다.' : '따라 하기 모드로 바꿨습니다.');
@@ -2117,7 +2364,10 @@
         commit();
         break;
       }
-      case 'inspect': inspectDevice(device); break;
+      case 'inspect':
+        inspectDevice(device);
+        if (view === 'stage') elements.scene.scrollIntoView({ block: 'nearest' });
+        break;
       case 'open-pc': openPcWindow(device, view); break;
       case 'unplug': unplugEnd(cable, endIndex, false); break;
       case 'select-end': selectCableEnd(cable, endIndex); break;
@@ -2348,7 +2598,14 @@
 
   const waitMilliseconds = milliseconds => new Promise(resolve => setTimeout(resolve, milliseconds));
 
+  function resetTerminalInput() {
+    uiState.terminalBusy = false;
+    elements.terminalInput.disabled = false;
+    elements.terminalInput.value = '';
+  }
+
   async function runTerminalCommand(deviceId, commandText) {
+    const commandWorld = world;
     const session = terminalSessionFor(deviceId);
     const trimmed = commandText.trim();
     if (trimmed) {
@@ -2369,7 +2626,10 @@
         session.lines.push(line);
         if (uiState.pcWindow.deviceId === deviceId) renderTerminal();
         const isAnimated = result.animateFrom !== undefined && lineIndex >= result.animateFrom && lineIndex <= result.animateTo;
-        if (!prefersReducedMotion && isAnimated) await waitMilliseconds(result.lines.length > 14 ? 90 : 260);
+        if (!prefersReducedMotion && isAnimated) {
+          await waitMilliseconds(result.lines.length > 14 ? 90 : 260);
+          if (world !== commandWorld) return;
+        }
       }
       uiState.terminalBusy = false;
       elements.terminalInput.disabled = false;
@@ -2395,11 +2655,166 @@
 
   let stage = null;
 
+  function bindLabDivider() {
+    const page = byId('lab-page');
+    const divider = byId('lab-divider');
+    const panel = byId('lab-side-panel');
+    const minimumWidth = 300;
+    const defaultWidth = 420;
+    const maximumWidth = () => Math.max(minimumWidth, page.clientWidth - 332);
+    const panelWidth = () => Math.round(panel.getBoundingClientRect().width);
+    let drag = null;
+
+    function updateRange() {
+      if (!divider.offsetWidth) return;
+      divider.setAttribute('aria-valuemin', minimumWidth);
+      divider.setAttribute('aria-valuemax', maximumWidth());
+      divider.setAttribute('aria-valuenow', panelWidth());
+    }
+
+    function resize(width) {
+      page.style.setProperty('--lab-panel-width', `${Math.min(maximumWidth(), Math.max(minimumWidth, width))}px`);
+      updateRange();
+    }
+
+    function saveWidth() {
+      try { browserStorage()?.setItem(LAB_PANEL_WIDTH_KEY, String(panelWidth())); } catch (error) { /* private storage */ }
+    }
+
+    try {
+      const savedWidth = Number(browserStorage()?.getItem(LAB_PANEL_WIDTH_KEY));
+      if (Number.isFinite(savedWidth) && savedWidth >= minimumWidth) page.style.setProperty('--lab-panel-width', `${savedWidth}px`);
+    } catch (error) { /* private storage */ }
+    new ResizeObserver(updateRange).observe(panel);
+
+    divider.addEventListener('pointerdown', event => {
+      if (event.button !== 0 || drag) return;
+      drag = { pointerId: event.pointerId, x: event.clientX, width: panelWidth() };
+      divider.setPointerCapture(event.pointerId);
+      page.classList.add('is-resizing');
+    });
+    divider.addEventListener('pointermove', event => {
+      if (drag?.pointerId === event.pointerId) resize(drag.width + drag.x - event.clientX);
+    });
+    divider.addEventListener('lostpointercapture', event => {
+      if (drag?.pointerId !== event.pointerId) return;
+      drag = null;
+      page.classList.remove('is-resizing');
+      if (divider.offsetWidth) saveWidth();
+    });
+    divider.addEventListener('keydown', event => {
+      const amount = event.shiftKey ? 48 : 16;
+      const targets = { ArrowLeft: panelWidth() + amount, ArrowRight: panelWidth() - amount, Home: minimumWidth, End: maximumWidth() };
+      if (!Object.hasOwn(targets, event.key)) return;
+      event.preventDefault();
+      resize(targets[event.key]);
+      saveWidth();
+    });
+    divider.addEventListener('dblclick', () => { resize(defaultWidth); saveWidth(); });
+  }
+
+  function closeLabNote(restoreFocus = false) {
+    byId('lab-note').hidden = true;
+    const toggle = byId('lab-note-toggle');
+    toggle.setAttribute('aria-expanded', 'false');
+    if (restoreFocus) toggle.focus();
+  }
+
+  function bindLabNoteResize(panel) {
+    const handle = byId('lab-note-resize');
+    let drag = null;
+
+    function resize(width, height) {
+      const stage = panel.parentElement;
+      const maxWidth = stage.clientWidth - 24;
+      const maxHeight = stage.clientHeight - 76;
+      panel.style.setProperty('--note-width', `${Math.min(maxWidth, Math.max(220, width))}px`);
+      panel.style.setProperty('--note-height', `${Math.min(maxHeight, Math.max(155, height))}px`);
+    }
+
+    handle.addEventListener('pointerdown', event => {
+      if (event.button !== 0 || drag) return;
+      const { width, height } = panel.getBoundingClientRect();
+      drag = { id: event.pointerId, x: event.clientX, y: event.clientY, width, height };
+      handle.setPointerCapture(event.pointerId);
+    });
+    handle.addEventListener('pointermove', event => {
+      if (drag?.id === event.pointerId) resize(drag.width + event.clientX - drag.x, drag.height + drag.y - event.clientY);
+    });
+    handle.addEventListener('lostpointercapture', event => {
+      if (drag?.id === event.pointerId) drag = null;
+    });
+    handle.addEventListener('keydown', event => {
+      const { width, height } = panel.getBoundingClientRect();
+      const size = {
+        ArrowLeft: [width - 16, height], ArrowRight: [width + 16, height],
+        ArrowUp: [width, height + 16], ArrowDown: [width, height - 16],
+      };
+      if (!Object.hasOwn(size, event.key)) return;
+      event.preventDefault();
+      event.stopPropagation();
+      resize(...size[event.key]);
+    });
+  }
+
+  function bindLabNote() {
+    const panel = byId('lab-note');
+    bindLabNoteResize(panel);
+    const toggle = byId('lab-note-toggle');
+    const input = byId('lab-note-input');
+    const status = byId('lab-note-status');
+    const savedMessage = '이 브라우저에 자동 저장됩니다.';
+    const draftMessage = '이 탭이 열려 있는 동안 메모가 유지됩니다.';
+
+    toggle.addEventListener('click', () => {
+      if (!baseLab) return;
+      if (!panel.hidden) {
+        closeLabNote(true);
+        return;
+      }
+      const key = LAB_NOTE_KEY + baseLab.id;
+      status.textContent = savedMessage;
+      let saved = '';
+      try {
+        const storage = browserStorage();
+        if (storage) saved = storage.getItem(key) ?? '';
+        else status.textContent = draftMessage;
+      } catch (error) {
+        status.textContent = draftMessage;
+      }
+      input.value = labNoteDrafts.get(key) ?? saved;
+      panel.hidden = false;
+      toggle.setAttribute('aria-expanded', 'true');
+      input.focus();
+    });
+    input.addEventListener('input', () => {
+      const key = LAB_NOTE_KEY + baseLab.id;
+      labNoteDrafts.set(key, input.value);
+      try {
+        const storage = browserStorage();
+        if (storage) {
+          storage.setItem(key, input.value);
+          labNoteDrafts.delete(key);
+        }
+        status.textContent = storage ? savedMessage : draftMessage;
+      } catch (error) {
+        status.textContent = draftMessage;
+      }
+    });
+    byId('lab-note-close').addEventListener('click', () => closeLabNote(true));
+  }
+
   function bindEvents() {
+    bindLabDivider();
+    bindLabNote();
     document.addEventListener('click', handleActionClick);
     bindCaptureEvents();
     elements.labSelect.addEventListener('change', () => startLab(elements.labSelect.value));
-    elements.resetButton.addEventListener('click', () => { startLab(currentLab.id); showToast('실습을 처음 상태로 되돌렸습니다.'); });
+    elements.resetButton.addEventListener('click', resetLab);
+    byId('workbook-topic').addEventListener('change', renderWorkbook);
+    byId('workbook-ccna').addEventListener('change', renderWorkbook);
+    byId('workbook-kind').addEventListener('change', () => { renderWorkbook(); writePageHash(); });
+    byId('theme-select').addEventListener('change', event => applyTheme(event.target.value, true));
     elements.viewAllButton.addEventListener('click', () => stage?.resetView());
     elements.closePcWindow.addEventListener('click', closePcWindow);
     elements.viewButtons.forEach(button => button.addEventListener('click', () => switchPcView(button.dataset.pcView)));
@@ -2420,50 +2835,114 @@
     document.addEventListener('keydown', event => {
       if (event.key !== 'Escape') return;
       if (!elements.pcWindow.hidden) closePcWindow();
-      else if (uiState.selectedEnd) { uiState.selectedEnd = null; commit(); }
+      else if (pageMode === 'lab' && !byId('lab-note').hidden) closeLabNote(true);
+      else if (world && uiState.selectedEnd && pageMode === 'lab') { uiState.selectedEnd = null; commit(); }
     });
   }
 
-  function selectTab(tab) {
+  function selectTab(tab, record = true) {
     uiState.activeTab = tab;
     document.querySelectorAll('[data-tab]').forEach(tabButton => tabButton.setAttribute('aria-selected', String(tabButton.dataset.tab === tab)));
     elements.lessonTab.hidden = tab !== 'lesson';
     elements.devicesTab.hidden = tab !== 'devices';
     elements.diagramTab.hidden = tab !== 'diagram';
-    if (tab === 'diagram') {
+    if (tab === 'diagram' && record) {
       recordDiagramView(true);
       elements.diagramTab.scrollIntoView?.({ block: 'nearest' });
     }
   }
 
-  // 3D 실습과 회사 구성도 화면을 바꿈. 주소 끝 #diagram 으로 구성도를 바로 열 수 있음
-  function setMode(mode) {
+  function applyTheme(theme, save = false) {
+    const chosen = theme === 'dark' ? 'dark' : 'light';
+    byId('theme-select').value = chosen;
+    document.documentElement.dataset.theme = pageMode === 'lab' ? 'light' : chosen;
+    if (save) { try { browserStorage()?.setItem(THEME_KEY, chosen); } catch (error) { /* private storage */ } }
+  }
+
+  function writePageHash() {
+    const hash = pageMode === 'home' ? '' : pageMode === 'lab' && baseLab
+      ? `#lab/${baseLab.id}${uiState.labMode === 'review' ? '/review' : ''}`
+      : pageMode === 'workbook' && byId('workbook-kind').value ? `#workbook/${byId('workbook-kind').value}` : `#${pageMode}`;
+    try { history.replaceState(null, '', location.pathname + location.search + hash); } catch (error) { /* embedded preview */ }
+  }
+
+  function launchLab(labId, mode = 'guided', options = {}) {
+    setMode('lab', false);
+    selectTab('lesson');
+    startLab(labId, mode, options);
+    elements.labSelect.focus();
+  }
+
+  function resumeLab() {
+    if (!world && !storedSession) {
+      launchLab(homeSelection().lab.id);
+      return;
+    }
+    setMode('lab', false);
+    if (!world) restoreSession(storedSession);
+    writePageHash();
+    window.scrollTo(0, 0);
+  }
+
+  function openCourse(kind = '', writeHash = true) {
+    byId('workbook-topic').value = '';
+    byId('workbook-ccna').checked = false;
+    byId('workbook-kind').value = kind;
+    byId('workbook-list').replaceChildren();
+    setMode('workbook', writeHash);
+  }
+
+  function setMode(mode, writeHash = true) {
+    pageMode = mode;
+    if (mode !== 'lab') closeLabNote();
+    handleHover(null);
     const isDiagram = mode === 'diagram';
     byId('diagram-page').hidden = !isDiagram;
-    byId('lab-page').hidden = isDiagram;
-    byId('diagram-controls').hidden = !isDiagram;
-    byId('lab-controls').hidden = isDiagram;
-    document.querySelectorAll('[data-mode]').forEach(button => button.setAttribute('aria-pressed', String(button.dataset.mode === mode)));
-    try {
-      history.replaceState(null, '', isDiagram ? '#diagram' : location.pathname + location.search);
-    } catch (error) {
-      // 샌드박스 iframe 처럼 주소를 못 바꾸는 곳에서는 화면만 바꿈
+    const isWorkbook = mode === 'workbook';
+    byId('lab-page').hidden = mode !== 'lab';
+    byId('workbook-page').hidden = !isWorkbook;
+    byId('home-page').hidden = mode !== 'home';
+    byId('theme-control').hidden = mode === 'lab';
+    applyTheme(byId('theme-select').value);
+    if (mode === 'home') {
+      if (world) storeProgress();
+      renderHome();
+      byId('home-heading').focus();
     }
+    byId('diagram-controls').hidden = !isDiagram;
+    byId('lab-controls').hidden = mode !== 'lab';
+    if (isWorkbook) {
+      renderWorkbook();
+      byId('workbook-heading').focus();
+    }
+    document.querySelectorAll('[data-mode]').forEach(button => button.setAttribute('aria-pressed', String(button.dataset.mode === mode)));
+    if (writeHash) writePageHash();
+    window.scrollTo(0, 0);
   }
 
   function initialize() {
-    document.querySelectorAll('[data-mode]').forEach(button => button.addEventListener('click', () => setMode(button.dataset.mode)));
+    byId('home-link').addEventListener('click', event => {
+      if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey || event.button !== 0) return;
+      event.preventDefault();
+      setMode('home');
+    });
+    document.querySelectorAll('[data-mode]').forEach(button => button.addEventListener('click', () => {
+      if (button.dataset.mode === 'lab') resumeLab();
+      else if (button.dataset.mode === 'workbook') openCourse();
+      else setMode(button.dataset.mode);
+    }));
+    try { applyTheme(browserStorage()?.getItem(THEME_KEY)); } catch (error) { applyTheme('light'); }
+    new ResizeObserver(([entry]) => document.documentElement.style.setProperty('--header-height', `${entry.target.offsetHeight}px`)).observe(document.querySelector('.top'));
     if (typeof createDiagramView === 'function') {
       try {
         createDiagramView({
-          onOpenLab: labId => { setMode('lab'); startLab(labId); },
-          onOpenFreeLab: start => { setMode('lab'); startLab('free-sandbox', 'guided', { start }); },
+          onOpenLab: labId => launchLab(labId),
+          onOpenFreeLab: start => launchLab('free-sandbox', 'guided', { start }),
         });
       } catch (error) {
         console.error('회사 구성도 초기화 실패', error);
       }
     }
-    if (location.hash.startsWith('#diagram')) setMode('diagram');
     try {
       runSelfChecks({ classroom: CLASSROOM_TOPOLOGY, staticRouting: STATIC_ROUTING_TOPOLOGY, dhcp: DHCP_TOPOLOGY, dns: DNS_TOPOLOGY });
     } catch (error) {
@@ -2475,7 +2954,21 @@
     }
     bindEvents();
     freeState.saves = FreeLab.readSaves(browserStorage());
-    startLab(labsById.has(savedProgress.lastLabId) ? savedProgress.lastLabId : LAB_DEFINITIONS[0].id);
+    const openRoute = () => {
+      const [, labId, mode] = location.hash.split('/');
+      if (location.hash.startsWith('#diagram')) setMode('diagram', false);
+      else if (['#workbook', '#workbook/linux', '#workbook/packet'].includes(location.hash)) openCourse(labId, false);
+      else if (location.hash.startsWith('#lab/') && labsById.has(labId)) {
+        const wantedMode = mode === 'review' ? 'review' : 'guided';
+        const savedId = baseLab?.id ?? storedSession?.labId;
+        const savedMode = baseLab ? uiState.labMode : storedSession?.mode;
+        if (savedId === labId && savedMode === wantedMode) resumeLab();
+        else launchLab(labId, wantedMode);
+      } else if (location.hash === '#lab') resumeLab();
+      else setMode('home', false);
+    };
+    window.addEventListener('hashchange', openRoute);
+    openRoute();
   }
 
   initialize();

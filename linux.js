@@ -4,7 +4,7 @@
 // 장비마다 world.linux[장비 id] 에 사용자, 홈 폴더, 현재 폴더, 파일을 따로 가짐. IP 와 링크, 웹 서비스는 world.devices 를 그대로 씀.
 
 const LinuxLab = (() => {
-  const { recordEvent, parseIpv4, formatIpv4, normalizeMask, deviceHasLink, traceConnection, sendEchoes, resolveName } = NetEngine;
+  const { recordEvent, parseIpv4, formatIpv4, normalizeMask, deviceHasLink, traceConnection, sendEchoes, resolveName, lookupRoute } = NetEngine;
 
   /* ---------- 1. 장비별 셸 상태와 파일 ---------- */
 
@@ -113,6 +113,7 @@ const LinuxLab = (() => {
     '  clear                       화면 지우기',
     '  ip addr (ip a, ip -4 addr)  랜카드(인터페이스)와 IPv4 주소 보기',
     '  ip route (ip r)             경로 표와 기본 게이트웨이(default via) 보기',
+    '  ip route get <IPv4>         목적지에 적용되는 경로 확인',
     '  ping -c 횟수 주소           ICMP Echo 를 횟수만큼 보내기 (1 부터 20)',
     '  curl [-I] http://주소       웹 페이지 받기. -I 는 응답 헤더만',
     '  ss -ltn [-p]                연결을 기다리는(LISTEN) TCP 포트 보기. 옵션 순서는 자유 (ss -tln)',
@@ -293,6 +294,16 @@ const LinuxLab = (() => {
     const isAddress = objectWord.length && 'address'.startsWith(objectWord);
     const isRoute = objectWord.length && 'route'.startsWith(objectWord);
     if (!isAddress && !isRoute) return failure([objectWord ? `Object "${objectWord}" is unknown, try "ip help".` : 'Usage: ip addr, ip route (help 참고)']);
+    if (isRoute && rest[0] === 'get') {
+      const destination = parseIpv4(rest[1]);
+      if (destination === null || rest.length !== 2) return failure(['사용법: ip route get <IPv4>']);
+      const route = lookupRoute(world, deviceId, destination);
+      if (!route) return failure(['RTNETLINK answers: Network is unreachable']);
+      const target = formatIpv4(destination);
+      const gateway = route.kind === 'connected' ? null : formatIpv4(route.nextHop);
+      record(world, deviceId, shell, 'ip-route-get', { target, gateway });
+      return output([`${target}${gateway ? ` via ${gateway}` : ''} dev ${route.portName} src ${device.ip.address}`]);
+    }
     if (rest.length && !['show', 'list', 'eth0', 'dev'].includes(rest[0])) return failure([`이 시뮬레이터는 ip ${isAddress ? 'addr' : 'route'} 보기만 지원합니다. 주소를 바꾸려면 IP 설정 화면을 쓰세요.`]);
     const linkUp = deviceHasLink(world, deviceId);
     const info = addressInfo(device);

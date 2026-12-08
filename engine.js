@@ -647,7 +647,6 @@ const NetEngine = (() => {
       replyExtras = { kind: 'tcp-syn-ack', tcpFlags: ['SYN', 'ACK'], tcpAck: 1 };
     } else if (packet.dns) {
       packet = { kind: 'dns-query', ...packet };
-      replyExtras = { kind: 'dns-response', dns: { ...packet.dns, response: true } };
     }
     const forward = forwardPacket(world, sourceId, destinationValue, true, journal, { ...packet, sourceValue: sourceAddressValue });
     const translatedSourceValue = forward.flow.sourceValue;
@@ -660,6 +659,13 @@ const NetEngine = (() => {
       }
       return { reason: 'no-reply', success: false, sourceAddressValue, translatedSourceValue, failure: forward.failure };
     }
+    if (packet.print && !world.devices[forward.deviceId].services?.print) return { reason: 'no-reply', success: false };
+    if (packet.dns) {
+      const service = world.devices[forward.deviceId].services?.dns;
+      if (!service || service.running === false) return { reason: 'no-reply', success: false };
+      const address = dnsRecord(service, packet.dns.name);
+      replyExtras = { kind: 'dns-response', dns: { ...packet.dns, response: true, rcode: address ? 0 : 3, address } };
+    }
     if (journal) journal.label = 'reply';
     const reply = forwardPacket(world, forward.deviceId, translatedSourceValue, true, journal, { ...replyPacketOf(forward.flow), ...replyExtras });
     if (!reply.delivered) return { reason: 'reply-blocked', success: false, sourceAddressValue, translatedSourceValue };
@@ -671,21 +677,22 @@ const NetEngine = (() => {
   /* ---------- 5. DNS, 웹 ---------- */
 
   // 출발 장비의 DNS 서버 설정으로 이름을 IP 로 바꿈. 통신 가능 여부는 ping 과 같은 경로 판정을 씀
-  function resolveName(world, sourceId, nameText) {
+  const dnsRecord = (service, name) => Object.hasOwn(service.records, name) ? service.records[name] : null;
+
+  function resolveName(world, sourceId, nameText, dnsText = world.devices[sourceId].ip?.dns) {
     const name = String(nameText ?? '').trim().toLowerCase().replace(/\.$/, '');
-    const dnsText = world.devices[sourceId].ip?.dns;
     if (!dnsText) return { ok: false, kind: 'no-dns-server', name };
     const outcome = pingOutcome(world, sourceId, parseIpv4(dnsText), null, { protocol: 'udp', sourcePort: nextEphemeralPort(world.devices[sourceId]), destinationPort: 53, dns: { name } });
     const dnsService = outcome.success ? world.devices[outcome.responderId].services?.dns : null;
-    if (!dnsService) return { ok: false, kind: 'timeout', name, serverAddress: dnsText };
-    const address = dnsService.records[name];
+    if (!dnsService || dnsService.running === false) return { ok: false, kind: 'timeout', name, serverAddress: dnsText };
+    const address = dnsRecord(dnsService, name);
     return address
       ? { ok: true, name, address, serverAddress: dnsText, serverName: dnsService.serverName }
       : { ok: false, kind: 'nxdomain', name, serverAddress: dnsText, serverName: dnsService.serverName };
   }
 
-  function nslookupLines(world, sourceId, nameText) {
-    const result = resolveName(world, sourceId, nameText);
+  function nslookupLines(world, sourceId, nameText, server) {
+    const result = resolveName(world, sourceId, nameText, server);
     const timedOut = ['DNS request timed out.', '    timeout was 2 seconds.'];
     if (result.kind === 'no-dns-server') return { result, lines: ['*** 기본 서버를 사용할 수 없습니다. 이 PC 에 DNS 서버가 설정되어 있지 않습니다.'] };
     if (result.kind === 'timeout') {
@@ -836,6 +843,21 @@ const NetEngine = (() => {
     if (destinationValue === null) {
       return finish(false, { deviceId: sourceId, code: 'bad-target', title: `목적지 ${target || '(빈칸)'} 은(는) IPv4 주소가 아님`, evidence: ['예: 192.168.0.12'] });
     }
+    if (ownsAddress(world, sourceId, destinationValue)) {
+      if (kind !== 'web') return finish(true, null, { responderId: sourceId });
+      const web = source.services?.web;
+      if (web && web.running !== false) {
+        return finish(true, null, { responderId: sourceId, page: { title: web.title, body: web.body } });
+      }
+      const stop = {
+        deviceId: sourceId,
+        code: web ? 'service-off' : 'no-web-service',
+        title: `${source.name}의 로컬 웹 서비스가 응답하지 않음`,
+        evidence: ['이 장비 자신의 주소이며 TCP 80번에 응답하는 웹 서비스가 없음'],
+      };
+      pushStop(stop);
+      return finish(false, stop, { responderId: sourceId });
+    }
     if (isHost(source)) {
       if (!source.ip.address) {
         const stop = { deviceId: sourceId, code: 'no-ip', title: `${source.name} 에 IP 주소가 없음`, evidence: ['IP 주소가 없으면 패킷의 보내는 주소를 채울 수 없음'] };
@@ -849,7 +871,7 @@ const NetEngine = (() => {
         return finish(false, stop);
       }
     }
-    if (ownsAddress(world, sourceId, destinationValue)) return finish(true, null, { responderId: sourceId });
+
     const route = lookupRoute(world, sourceId, destinationValue);
     if (!route) {
       const stop = explainForwardFailure(world, { atDeviceId: sourceId, failure: 'no-route', hops: [] }, target, 'request');
@@ -903,7 +925,14 @@ const NetEngine = (() => {
   /* ---------- 6. DHCP ---------- */
 
   function leaseAddress(router, pool, host) {
-    const existing = router.routerConfig.leases.find(lease => lease.mac === host.mac && lease.poolName === pool.name);
+    const reserved = pool.reservations?.[macToCisco(host.mac)];
+    const leases = router.routerConfig.leases;
+    const existing = leases.find(lease => lease.mac === host.mac && lease.poolName === pool.name);
+    if (reserved) {
+      if (existing) existing.address = reserved;
+      else leases.push({ address: reserved, mac: host.mac, deviceId: host.id, poolName: pool.name });
+      return reserved;
+    }
     if (existing) return existing.address;
     const maskValue = parseIpv4(pool.mask);
     const networkValue = networkOf(parseIpv4(pool.network), maskValue);
@@ -911,7 +940,7 @@ const NetEngine = (() => {
     const used = new Set([
       ...router.routerConfig.leases.map(lease => lease.address),
       ...Object.values(router.routerConfig.interfaces).map(item => item.address),
-      pool.defaultRouter, pool.dnsServer,
+      pool.defaultRouter, pool.dnsServer, ...Object.values(pool.reservations ?? {}),
     ]);
     // 고정 IP 장비와 겹치지 않도록 큰 네트워크는 101번부터 나눠 줌 (실무의 excluded-address 를 미리 둔 셈임)
     const startOffset = broadcastValue - networkValue > 200 ? 101 : 1;
@@ -961,6 +990,29 @@ const NetEngine = (() => {
       if (device.kind === 'router') device.routerConfig.leases = device.routerConfig.leases.filter(lease => lease.mac !== host.mac);
     }
     host.ip = { ...emptyHostIp('dhcp'), linkSeen: true };
+  }
+
+  function restartPrinter(world, deviceId) {
+    const device = world.devices[deviceId];
+    const previousAddress = device.ip.address;
+    if (device.ip.mode === 'dhcp') {
+      releaseDhcpLease(world, deviceId);
+      requestDhcpLease(world, deviceId);
+    }
+    device.arpCache = {};
+    recordEvent(world, 'printer-restart', { deviceId, previousAddress, address: device.ip.address });
+  }
+
+  function testPrint(world, deviceId, target) {
+    const destination = parseIpv4(target);
+    if (destination === null) return { lines: ['사용법: test-print <프린터 IPv4 주소>'] };
+    const result = pingOutcome(world, deviceId, destination, null, {
+      protocol: 'tcp', sourcePort: nextEphemeralPort(world.devices[deviceId]), destinationPort: 9100, print: true,
+    });
+    const printer = result.success ? world.devices[result.responderId] : null;
+    const success = Boolean(printer?.services?.print);
+    recordEvent(world, 'test-print', { deviceId, target: formatIpv4(destination), printerId: printer?.id, success });
+    return { lines: [success ? `테스트 페이지를 ${printer.name} (${target})에서 받았습니다.` : `${target} 에서 테스트 인쇄를 받지 못했습니다.`] };
   }
 
   // 링크, 포트 설정이 바뀐 뒤 따라 바뀌어야 하는 상태를 맞춤. 화면은 상태를 바꿀 때마다 이 함수를 부름
@@ -1524,7 +1576,8 @@ const NetEngine = (() => {
     '  ipconfig /release     DHCP 로 받은 주소를 돌려줍니다.',
     '  ping <IP 또는 이름>    상대에게 확인 신호(Echo Request)를 보내 응답(Echo Reply)을 확인합니다.',
     '  tracert <IP 또는 이름> 목적지까지 거쳐 가는 라우터를 차례로 보여 줍니다.',
-    '  nslookup <이름>       DNS 서버에 이름을 물어봅니다.',
+    '  nslookup <이름> [서버 IP]   DNS 서버에 이름을 물어봅니다.',
+    '  test-print <프린터 IP>     가상 프린터에 테스트 페이지를 보냅니다.',
     '  ping -n 20 <IP>       ping 을 20 번 보냅니다 (손실률, 지연 비교용).',
     '  arp -a                ARP 표(이 PC 가 알아낸 IP 와 MAC 짝)를 봅니다.',
     '  arp -d                ARP 표를 지웁니다.',
@@ -1634,10 +1687,12 @@ const NetEngine = (() => {
       recordEvent(world, 'tracert', { deviceId, target: result.target, success: result.success });
       return { lines: result.lines, animateFrom: 4, animateTo: result.lines.length - 3 };
     }
+    if (command === 'test-print') return testPrint(world, deviceId, commandArguments[0]);
     if (command === 'nslookup') {
-      if (!commandArguments[0]) return { lines: ['사용법: nslookup <이름>    예) nslookup www.netlab.local'] };
-      const { result, lines } = nslookupLines(world, deviceId, commandArguments[0]);
-      recordEvent(world, 'nslookup', { deviceId, name: result.name, success: result.ok });
+      const [name, server] = commandArguments;
+      if (!name || (server && parseIpv4(server) === null)) return { lines: ['사용법: nslookup <이름> [서버 IP]'] };
+      const { result, lines } = nslookupLines(world, deviceId, name, server);
+      recordEvent(world, 'nslookup', { deviceId, name: result.name, serverAddress: result.serverAddress, result: result.kind ?? 'ok', success: result.ok });
       return { lines };
     }
     return { lines: [`'${commandName}'은(는) 내부 또는 외부 명령, 실행할 수 있는 프로그램, 또는 배치 파일이 아닙니다.`, 'help 를 입력하면 사용할 수 있는 명령을 볼 수 있습니다.'] };
@@ -2402,6 +2457,32 @@ const NetEngine = (() => {
     },
     { words: ['show', 'running-config'], modes: ['enable'], doAllowed: true, help: '지금 적용된 설정 전체를 봅니다.', run: ({ device }) => showRunningConfig(device) },
     { words: ['show', 'ip', 'interface', 'brief'], modes: EXEC_MODES, doAllowed: true, help: '포트별 IP 와 상태(up/down)를 한 줄씩 봅니다.', run: ({ world, device }) => showIpInterfaceBrief(world, device) },
+    {
+      words: ['reservation'], minArgs: 2, usage: '<MAC 주소> <예약 IP>', modes: ['dhcp-config'], kinds: ['router'],
+      help: '실습용 명령입니다. 이 DHCP 풀에서 장비 MAC 한 개에 주소를 예약합니다.',
+      run: ({ world, device, session, args }) => {
+        const rawMac = args[0];
+        if (!/^(?:[a-f0-9]{12}|(?:[a-f0-9]{2}[-:]){5}[a-f0-9]{2}|(?:[a-f0-9]{4}\.){2}[a-f0-9]{4})$/i.test(rawMac)) cliFail('% 올바른 MAC 주소를 입력하세요.');
+        const mac = macToCisco(rawMac.replace(/[-:.]/g, ''));
+        const pool = device.routerConfig.dhcpPools.find(item => item.name === session.poolName);
+        const addressValue = parseIpv4(args[1]);
+        const mask = parseIpv4(pool.mask);
+        if (addressValue === null || mask === null || parseIpv4(pool.network) === null
+            || !isSameNetwork(addressValue, parseIpv4(pool.network), mask) || validateHostAddress(args[1], pool.mask)) {
+          cliFail('% DHCP 풀 안의 호스트 주소와 올바른 MAC 주소를 입력하세요.');
+        }
+        const address = formatIpv4(addressValue);
+        const reservedByOther = Object.entries(pool.reservations ?? {}).some(([owner, ip]) => owner !== mac && ip === address);
+        const inUse = Object.values(world.devices).some(item => macToCisco(item.mac) !== mac
+          && layer3Interfaces(world, item.id).some(port => port.address === address));
+        if (reservedByOther || inUse || [pool.defaultRouter, pool.dnsServer].includes(address) || device.routerConfig.leases.some(item => macToCisco(item.mac) !== mac && item.address === address)) {
+          cliFail('% 다른 장비에서 사용 중인 주소입니다.');
+        }
+        pool.reservations ??= {};
+        pool.reservations[mac] = address;
+        return [`DHCP 예약: ${mac} → ${address}`];
+      },
+    },
     { words: ['show', 'ip', 'route'], modes: EXEC_MODES, kinds: ['router'], doAllowed: true, help: '라우팅 테이블을 봅니다.', run: ({ world, device, args }) => showIpRoute(world, device, args) },
     { words: ['show', 'ip', 'nat', 'translations'], modes: EXEC_MODES, kinds: ['router'], doAllowed: true, help: 'NAT 변환 표(안쪽 주소가 어떤 바깥 주소, 포트로 바뀌었는지)를 봅니다.', run: ({ device }) => showIpNatTranslations(device) },
     { words: ['show', 'access-lists'], modes: EXEC_MODES, kinds: ['router'], doAllowed: true, help: 'ACL 목록을 봅니다.', run: ({ device }) => showAccessLists(device) },
@@ -2722,6 +2803,8 @@ const NetEngine = (() => {
         return ip.address === address && ip.mask === mask;
       },
       ipOf,
+      dhcpReservation: (routerId, poolName, deviceId) => world.devices[routerId].routerConfig.dhcpPools
+        .find(pool => pool.name === poolName)?.reservations?.[macToCisco(world.devices[deviceId].mac)],
       inSameNetwork(deviceIdA, deviceIdB) {
         const ipA = ipOf(deviceIdA);
         const ipB = ipOf(deviceIdB);
@@ -3007,7 +3090,7 @@ const NetEngine = (() => {
     NATIVE_VLAN,
     parseIpv4, formatIpv4, normalizeMask, maskToPrefixLength, isSameNetwork, validateHostAddress, macToCisco, longInterfaceName,
     createWorld, recordEvent, findCableAt, linkPeer, isLinkUp, isPortShutdown, deviceHasLink, plugCable, unplugCable,
-    setStaticIp, setDhcpMode, refreshNetworkState, interfaceOn,
+    setStaticIp, setDhcpMode, restartPrinter, refreshNetworkState, interfaceOn, lookupRoute,
     linkMedia, poeStatus, channelBusy, formatLogLine, isStpBlocked, ensureSpanningTree, setApChannel, setDocumentedPort, diagramViewDetail, CHANNEL_OVERLAP, traceConnection, knownRoutes,
     runHostCommand, browse, createCliSession, cliPrompt, runCliCommand, sendEchoes, resolveName,
     createSetupApi, createCheckContext, runStepCheck, resolveText, createProgress, advanceProgress, quizOptions, answerQuiz, startLabWorld,

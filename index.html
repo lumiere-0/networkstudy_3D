@@ -6,12 +6,13 @@
 <title>3D 네트워크 실습실</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700&family=JetBrains+Mono:wght@400;600&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600&display=swap">
+<link rel="stylesheet" crossorigin href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard-dynamic-subset.css">
 <style>
 /* VOICE: 학원 실습실 조교처럼 차분하고 친절함, 한 번에 한 가지 행동만 안내함
    IDEA: 실습 책상 위 장비와 그 옆에 놓인 실습 지시서 한 장
    PICTURE: 책상, PC 두 대, 스위치, 랜선이 놓인 3D 장면이 화면 대부분을 차지함
-   COLOUR and TYPE: 따뜻한 회백색 실습실, 진한 청록 강조, 링크 초록과 경고 빨강, Noto Sans KR 과 JetBrains Mono
+   COLOUR and TYPE: 따뜻한 회백색 실습실, 진한 청록 강조, 링크 초록과 경고 빨강, Pretendard와 JetBrains Mono
    LAYOUT: 왼쪽 3D 무대 위에 지금 할 일 카드, 오른쪽에 실습 지시서와 장비 목록 탭, 좁은 화면은 위아래로 쌓음 */
 :root{color-scheme:light dark;
   --bg:light-dark(#f3f0ea,#101513);--panel:light-dark(#ffffff,#182020);--panel-soft:light-dark(#f7f5f0,#1e2827);
@@ -21,9 +22,9 @@
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 [hidden]{display:none!important}
-body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Noto Sans KR",system-ui,sans-serif;overflow-x:clip}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.7 Pretendard,"Malgun Gothic",system-ui,sans-serif;overflow-x:clip}
 button,input,select{font:inherit;color:inherit}
-button{cursor:pointer;border:1px solid var(--line);background:var(--panel);border-radius:8px;padding:8px 14px;min-height:40px}
+button{cursor:pointer;border:1px solid var(--line);background:var(--panel);border-radius:4px;padding:8px 14px;min-height:40px}
 button:hover{border-color:var(--accent)}
 button:disabled{opacity:.45;cursor:not-allowed}
 button.primary{background:var(--accent);color:var(--accent-ink);border-color:var(--accent);font-weight:500}
@@ -33,8 +34,10 @@ code{font-family:"JetBrains Mono",ui-monospace,monospace;font-size:.9em;backgrou
 
 .top{display:flex;flex-wrap:wrap;align-items:center;gap:10px 18px;padding:10px max(2vw,14px);background:var(--panel);border-bottom:1px solid var(--line)}
 .top h1{font-size:20px;margin:0 auto 0 0;font-weight:700;letter-spacing:-.01em}
+.top h1 a{color:inherit;text-decoration:none}
+.top h1 a:hover{text-decoration:underline;text-underline-offset:.2em}
 .top label{display:flex;align-items:center;gap:8px;font-size:15px;color:var(--muted)}
-.top select{min-height:40px;border:1px solid var(--line);border-radius:8px;padding:0 10px;background:var(--panel);font-size:16px;max-width:62vw}
+.top select{min-height:40px;border:1px solid var(--line);border-radius:4px;padding:0 10px;background:var(--panel);font-size:16px;max-width:62vw}
 
 .layout{display:grid;grid-template-columns:minmax(0,1fr) 420px;height:calc(100vh - 61px);min-height:600px}
 .stage{position:relative;overflow:hidden;background:#d9d2c5}
@@ -43,7 +46,7 @@ code{font-family:"JetBrains Mono",ui-monospace,monospace;font-size:.9em;backgrou
 
 .action-card{position:absolute;top:12px;left:12px;width:min(440px,calc(100% - 140px));max-height:calc(100% - 24px);overflow-y:auto;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:14px 16px;box-shadow:0 10px 30px rgb(0 0 0/.14)}
 .card-label{margin:0 0 4px;font-size:13px;color:var(--accent);font-weight:700}
-.instruction{margin:0 0 10px;font-size:17px;line-height:1.5}
+.instruction{margin:0 0 14px;font-size:17px;line-height:1.7}
 .hint-row{display:flex;flex-wrap:wrap;gap:6px}
 .hint-text{margin:8px 0 0;padding:8px 10px;background:var(--hint);border:1px solid var(--hint-line);border-radius:8px;font-size:15px}
 .hint-text b{display:block;font-size:13px}
@@ -52,8 +55,8 @@ code{font-family:"JetBrains Mono",ui-monospace,monospace;font-size:.9em;backgrou
 .just-done p{margin:6px 0 0}
 
 .stage-tools{position:absolute;top:12px;right:12px;display:flex;flex-direction:column;gap:6px}
-.selection-bar{position:absolute;left:50%;bottom:16px;transform:translateX(-50%);display:flex;align-items:center;gap:10px;background:#1f2a28;color:#fff;border-radius:999px;padding:6px 8px 6px 16px;font-size:15px;box-shadow:0 8px 24px rgb(0 0 0/.25);width:max-content;max-width:calc(100% - 24px)}
-.selection-bar button{background:#fff;color:#1f2a28;border:0;border-radius:999px}
+.selection-bar{position:absolute;left:50%;bottom:16px;transform:translateX(-50%);display:flex;align-items:center;gap:10px;background:#1f2a28;color:#fff;border-radius:4px;padding:6px 8px 6px 16px;font-size:15px;box-shadow:0 8px 24px rgb(0 0 0/.25);width:max-content;max-width:calc(100% - 24px)}
+.selection-bar button{background:#fff;color:#1f2a28;border:0;border-radius:4px}
 .swatch{display:inline-block;width:12px;height:12px;border-radius:3px;vertical-align:-1px;margin-right:4px}
 .device-card{position:absolute;left:12px;bottom:12px;width:min(340px,calc(100% - 24px));max-height:52%;overflow-y:auto;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:12px 14px;box-shadow:0 10px 30px rgb(0 0 0/.14);font-size:15px}
 .device-card h3{margin:0;font-size:17px}.device-card p{margin:4px 0 8px;color:var(--muted)}
@@ -74,19 +77,19 @@ code{font-family:"JetBrains Mono",ui-monospace,monospace;font-size:.9em;backgrou
 .tabs button[aria-selected=true]{border-bottom-color:var(--accent);color:var(--ink);font-weight:700}
 .tab-body{flex:1;overflow-y:auto;padding:16px 18px 32px}
 .tab-body h2{font-size:22px;line-height:1.2;margin:0 0 8px;text-wrap:balance}
-.tab-body h3{font-size:16px;margin:20px 0 8px}
-.goal{margin:0 0 12px;color:var(--muted)}
-.terms{border:1px solid var(--line);border-radius:10px;padding:8px 12px;background:var(--panel-soft)}
+.tab-body h3{font-size:16px;margin:24px 0 10px}
+.goal{margin:0 0 16px;color:var(--muted)}
+.terms{border:1px solid var(--line);border-radius:4px;padding:12px 14px;background:var(--panel-soft)}
 .terms summary{cursor:pointer;font-weight:500}
-.terms dl{margin:8px 0 0;font-size:15px}.terms dt{font-weight:700;margin-top:8px}.terms dt span{font-weight:400;color:var(--muted)}.terms dd{margin:2px 0 0}
-.status-list{list-style:none;margin:0;padding:0;display:grid;gap:8px;font-size:15px}
-.status-list li{display:flex;gap:10px;align-items:baseline;padding:8px 10px;border:1px solid var(--line);border-radius:8px}
+.terms dl{margin:10px 0 0;font-size:15px}.terms dt{font-weight:700;margin-top:10px}.terms dt span{font-weight:400;color:var(--muted)}.terms dd{margin:2px 0 0}
+.status-list{list-style:none;margin:0;padding:0;display:grid;gap:12px;font-size:15px}
+.status-list li{display:flex;gap:10px;align-items:baseline;padding:10px 4px;border-bottom:1px solid var(--line)}
 .status-list small{display:block;color:var(--muted);font-size:14px}
-.steps{list-style:none;margin:0;padding:0;display:grid;gap:8px}
-.steps li{display:grid;grid-template-columns:26px minmax(0,1fr);gap:10px;padding:10px;border:1px solid var(--line);border-radius:10px;font-size:15px}
-.steps li.current{border-color:var(--accent);background:var(--accent-soft)}
+.steps{list-style:none;margin:0;padding:0;display:grid;gap:12px}
+.steps li{display:grid;grid-template-columns:26px minmax(0,1fr);gap:10px;padding:10px 4px;border-bottom:1px solid var(--line);font-size:15px}
+.steps li.current{border-color:var(--accent);background:var(--accent-soft);padding-inline:8px}
 .steps li.pending{opacity:.62}
-.mark{width:24px;height:24px;border-radius:50%;border:2px solid var(--line);display:grid;place-items:center;font-size:13px;font-weight:700;color:var(--muted)}
+.mark{width:24px;height:24px;border-radius:3px;border:2px solid var(--line);display:grid;place-items:center;font-size:13px;font-weight:700;color:var(--muted)}
 .done .mark{background:var(--ok);border-color:var(--ok);color:#fff}
 .current .mark{border-color:var(--accent);color:var(--accent)}
 .why{margin:6px 0 0;color:var(--muted)}.why b{color:var(--ink)}
@@ -128,7 +131,7 @@ code{font-family:"JetBrains Mono",ui-monospace,monospace;font-size:.9em;backgrou
 .ip-mode label{display:flex!important;align-items:center;gap:8px;font-weight:400!important}
 .ip-mode input{min-height:0;width:18px;height:18px;accent-color:var(--accent)}
 .browser form{display:flex;gap:6px;margin-bottom:10px}
-.browser input{flex:1;min-height:40px;border:1px solid var(--line);border-radius:999px;padding:0 14px;background:var(--panel-soft);font-family:"JetBrains Mono",monospace;font-size:15px}
+.browser input{flex:1;min-height:40px;border:1px solid var(--line);border-radius:4px;padding:0 14px;background:var(--panel-soft);font-family:"JetBrains Mono",monospace;font-size:15px}
 .browser-page{min-height:150px;border:1px solid var(--line);border-radius:8px;padding:14px;background:var(--panel)}
 .browser-page .muted{color:var(--muted);margin:0}
 .web-page h4{margin:0 0 8px;font-size:20px;color:#1f4e8c}.web-page p{margin:0 0 10px}.web-page small{color:var(--muted)}
@@ -136,10 +139,10 @@ code{font-family:"JetBrains Mono",ui-monospace,monospace;font-size:.9em;backgrou
 .quiz-question{margin:0 0 8px;padding:8px 10px;border-left:4px solid var(--accent);background:var(--accent-soft);border-radius:4px}
 .quiz-question b{display:block;font-size:13px;color:var(--accent)}
 .quiz-options{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px}
-.quiz-options button{font-family:"JetBrains Mono","Noto Sans KR",monospace;font-size:15px}
+.quiz-options button{font-family:"JetBrains Mono",Pretendard,"Malgun Gothic",monospace;font-size:15px}
 .port-lines b,.port-table b{font-weight:500;color:var(--accent)}
 
-.mode-switch{display:flex;border:1px solid var(--line);border-radius:10px;overflow:hidden}
+.mode-switch{display:flex;border-bottom:1px solid var(--line)}
 .mode-switch button{border:0;border-radius:0;min-height:38px}
 .mode-switch button[aria-pressed=true]{background:var(--accent);color:var(--accent-ink);font-weight:700}
 .top-controls{display:flex;flex-wrap:wrap;align-items:center;gap:10px}
@@ -149,7 +152,7 @@ code{font-family:"JetBrains Mono",ui-monospace,monospace;font-size:.9em;backgrou
 .diagram-stage{background:var(--panel-soft);--request:#0f8a92;--response:#d9822b}
 #diagram-svg{position:absolute;inset:0;width:100%;height:100%;cursor:grab;touch-action:none;user-select:none}
 #diagram-svg.dragging{cursor:grabbing}
-#diagram-svg text{fill:var(--ink);font-family:"Noto Sans KR",sans-serif}
+#diagram-svg text{fill:var(--ink);font-family:inherit}
 #diagram-svg .placeholder{font-size:28px;font-weight:700}#diagram-svg .placeholder.small{font-size:20px;font-weight:400;fill:var(--muted)}
 .zone{stroke-width:2;stroke-dasharray:10 6}
 .zone.inside{fill:light-dark(#eef6f4,#162523);stroke:var(--accent)}
@@ -170,7 +173,7 @@ code{font-family:"JetBrains Mono",ui-monospace,monospace;font-size:.9em;backgrou
 .icon-fire{fill:light-dark(#f1b9a6,#6a3326);stroke:var(--ink);stroke-width:2}
 .icon-brick{fill:none;stroke:var(--ink);stroke-width:1.6}
 .icon-lock{fill:light-dark(#f5d469,#7a6420);stroke:var(--ink);stroke-width:2}
-.tag-chip{display:inline-block;margin:0 0 6px;padding:1px 10px;border-radius:999px;font-size:13px;font-weight:700;background:light-dark(#e6f4f4,#173433);color:var(--request)}
+.tag-chip{display:inline-block;margin:0 0 6px;font-size:13px;font-weight:700;color:var(--request)}
 .tag-chip.response{color:var(--response);background:light-dark(#fbeee0,#33281b)}
 .tag-chip.blocked,.tag-chip.fail{color:var(--bad);background:light-dark(#fbe9e7,#3a1f1c)}
 #diagram-svg .zone-label{font-size:20px;font-weight:700;fill:var(--muted)}
@@ -231,7 +234,7 @@ code{font-family:"JetBrains Mono",ui-monospace,monospace;font-size:.9em;backgrou
 .ok-text{color:var(--ok)}
 .card-head-row{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}
 .mode-toggle{display:flex;gap:4px}.mode-toggle button[aria-pressed=true]{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
-.situation{margin:4px 0 10px;padding:8px 10px;border-radius:8px;background:var(--panel-soft);border:1px dashed var(--line);font-size:15px}
+.situation{margin:6px 0 14px;padding:10px 12px;border-radius:8px;background:var(--panel-soft);border:1px solid var(--line);font-size:15px}
 .situation b{display:block;font-size:13px;color:var(--muted)}
 .group-label{margin:0 0 2px;font-size:13px;color:var(--accent);font-weight:700}
 .cmd-guide{margin:0 0 10px;padding:8px 10px;border:1px solid var(--line);border-radius:8px;font-size:14px;background:var(--panel)}
@@ -241,13 +244,14 @@ code{font-family:"JetBrains Mono",ui-monospace,monospace;font-size:.9em;backgrou
 .lab-diagram .node.linux rect{stroke:#2e7d32;stroke-width:2.5}.diagram-legend .key.linux{background:#fff;border:2.5px solid #2e7d32;width:14px;height:10px;border-radius:3px}
 .report{width:100%;border-collapse:collapse;margin:8px 0;font-size:14px}.report caption{text-align:left;font-weight:700;padding:4px 0}
 .report th{text-align:left;white-space:nowrap;vertical-align:top;padding:6px 8px 6px 0;color:var(--accent)}.report td{padding:6px 0;border-top:1px solid var(--line)}.report th{border-top:1px solid var(--line)}
-.ccna{margin:10px 0;border:1px solid var(--line);border-radius:10px;padding:8px 12px}.ccna summary{cursor:pointer;font-weight:500}
-.ccna-table{width:100%;border-collapse:collapse;font-size:14px;margin-top:6px}.ccna-table th,.ccna-table td{text-align:left;padding:5px 4px;border-top:1px solid var(--line);vertical-align:top}
+.ccna{margin-top:24px;padding-top:10px;border-top:1px solid var(--line)}
+.ccna summary{width:fit-content;padding:4px 0;cursor:pointer;font-size:12px;font-weight:500;color:var(--muted)}
+.ccna-table{width:100%;border-collapse:collapse;font-size:14px;margin-top:10px}.ccna-table th,.ccna-table td{text-align:left;padding:5px 4px;border-top:1px solid var(--line);vertical-align:top}
 .ccna-table td:nth-child(n+2),.ccna-table th:nth-child(n+2){white-space:nowrap;font-family:"JetBrains Mono",monospace;font-size:13px}
-.badge{display:inline-block;padding:0 6px;border-radius:999px;font-size:12px;font-weight:700}.badge.both{background:var(--accent-soft);color:var(--accent)}.badge.v11{background:var(--hint);color:#8a5a00}.badge.v20{background:#e6ecff;color:#2848a8}
+.badge{display:inline-block;margin-inline-start:4px;font-size:12px;font-weight:500;color:var(--muted)}
 .support-note{margin:8px 0 4px;padding:6px 8px;background:var(--hint);border:1px solid var(--hint-line);border-radius:6px;font-size:14px}.support-note b{display:block;font-size:13px}
 .small-note{font-size:13px;margin:6px 0 0}
-.lab-diagram{width:100%;height:auto;background:var(--panel-soft);border:1px solid var(--line);border-radius:10px;font-family:"Noto Sans KR",sans-serif}
+.lab-diagram{width:100%;height:auto;background:var(--panel-soft);border:1px solid var(--line);border-radius:10px}
 .lab-diagram .link{stroke-width:3}.lab-diagram .link.up{stroke:var(--ok)}.lab-diagram .link.down{stroke:var(--bad);stroke-dasharray:6 5}.lab-diagram .link.wireless{stroke:#3a7bd5;stroke-dasharray:2 6;stroke-linecap:round}
 .lab-diagram .link.documented{stroke-width:4;stroke-opacity:.75}
 .lab-diagram .port-label{font:11px "JetBrains Mono",monospace;fill:var(--ink);text-anchor:middle;paint-order:stroke;stroke:var(--panel-soft);stroke-width:3}
@@ -318,7 +322,7 @@ code{font-family:"JetBrains Mono",ui-monospace,monospace;font-size:.9em;backgrou
 .filter-form input.valid{background:light-dark(#e6f6ea,#163222);border-color:var(--ok)}
 .filter-form input.invalid{background:light-dark(#fbe6e4,#3a1d1a);border-color:var(--bad)}
 .filter-examples{display:flex;gap:4px;overflow-x:auto;padding-bottom:2px}
-.filter-examples button{flex:none;min-height:28px;padding:2px 9px;font:12px "JetBrains Mono",monospace;border-radius:999px}
+.filter-examples button{flex:none;min-height:28px;padding:2px 9px;font:12px "JetBrains Mono",monospace;border-radius:4px}
 .packet-list{max-height:200px;overflow:auto;border:1px solid var(--line);border-radius:8px}
 .packet-list table{width:100%;border-collapse:collapse;font:12px "JetBrains Mono",monospace}
 .packet-list th{position:sticky;top:0;background:var(--panel-soft);text-align:left;padding:4px 6px;border-bottom:1px solid var(--line);z-index:1}
@@ -357,16 +361,132 @@ code{font-family:"JetBrains Mono",ui-monospace,monospace;font-size:.9em;backgrou
   .diagram-stage{height:70vh}
 }
 @media(prefers-reduced-motion:reduce){.toast{transition:none}}
+.workbook{max-width:1120px;margin:auto;padding:28px max(2vw,16px) 48px}
+.workbook h2{margin:0 0 12px;font-size:clamp(25px,4vw,36px)}
+.workbook-toolbar,.workbook-progress{display:flex;align-items:center;flex-wrap:wrap;gap:12px;justify-content:space-between}
+.workbook-progress p{margin:0}
+.workbook-toolbar label{display:flex;align-items:center;gap:8px}
+.workbook-toolbar select{min-height:40px;background:var(--panel);border:1px solid var(--line);border-radius:4px;padding:0 8px}
+
+/* Home and course use the selected theme. The workbench has fixed task lighting. */
+:root{--bg:light-dark(#edf1f3,#11191d);--panel:light-dark(#fff,#1b252a);--panel-soft:light-dark(#f5f7f8,#202e34);--ink:light-dark(#202d34,#e9eff1);--muted:light-dark(#505f67,#acbec6);--line:light-dark(#d2dade,#36464f);--accent:light-dark(#075d68,#74cbd1);--accent-soft:light-dark(#e2f0f1,#1e3b40)}
+.theme-control select{font-size:14px;min-height:36px}
+.home,.workbook{width:min(1080px,100%);padding:clamp(20px,4vw,46px);margin-inline:auto}
+.home{--home-accent:light-dark(#294bb8,#aac0ff);--home-feature:light-dark(#e7ecfc,#202d4e)}
+.home-feature{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);align-items:center;gap:32px;background:var(--home-feature);padding:clamp(20px,4vw,42px);border-radius:6px}
+.home-feature:has(.home-topology[hidden]){display:block;padding:0 0 20px;border-bottom:1px solid var(--line);background:none;border-radius:0}
+.home-feature:has(.home-topology[hidden]) #home-task{display:flex;align-items:center;justify-content:space-between;gap:12px 20px;flex-wrap:wrap}
+.home-feature:has(.home-topology[hidden]) h2{font-size:clamp(23px,3vw,30px);line-height:1.3;margin:0 0 5px;letter-spacing:-.02em}
+.home-feature:has(.home-topology[hidden]) .home-step{margin:0 0 5px}
+.home-feature:has(.home-topology[hidden]) .home-task-description{margin:0}
+.home-resume-action{font-weight:600;flex:none}
+#home-heading:focus,#workbook-heading:focus{outline:none}
+.home-feature h2{font-size:clamp(29px,4.5vw,53px);line-height:1.13;margin:0 0 12px;letter-spacing:-.04em}
+.home-feature .home-eyebrow{margin:0 0 9px;color:var(--home-accent);font-weight:700;font-size:15px}
+.home-feature p{margin:0 0 14px;max-width:58ch}
+.home-feature .home-step,.home-feature .home-level{color:var(--muted);font-size:14px}
+.home-feature button.primary{background:var(--home-accent);border-color:var(--home-accent);color:light-dark(#fff,#141f3b);min-height:45px;font-weight:700;padding-inline:19px}
+.home-topology{display:flex;margin:0;align-items:center;justify-content:center;gap:8px;color:var(--home-accent)}
+.topology-node{display:grid;place-items:center;gap:13px;position:relative;min-width:52px;height:57px}
+.topology-node span{white-space:nowrap;font-size:13px;font-weight:700}
+.topology-pc,.topology-switch{display:block;background:var(--panel);border:2px solid currentColor}
+.topology-pc{width:46px;height:32px;border-radius:4px;position:relative}
+.topology-pc::after{content:"";position:absolute;left:12px;right:12px;bottom:-6px;border-bottom:2px solid currentColor}
+.topology-switch{width:59px;height:22px;border-radius:4px;align-self:center;position:relative}
+.topology-switch::after{content:"";position:absolute;inset:7px auto auto 9px;width:6px;height:5px;background:currentColor;box-shadow:10px 0,20px 0,30px 0}
+.topology-wire{width:clamp(14px,4vw,64px);border-bottom:2px solid currentColor;align-self:flex-start;margin-top:17px}
+.home-menu{margin-top:28px}
+.home-menu h2{font-size:23px;letter-spacing:-.025em;margin:0 0 10px}
+.home-destinations{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.home-destinations button{display:grid;grid-template-columns:1fr auto;column-gap:9px;row-gap:4px;align-content:start;text-align:left;padding:14px 15px;border-radius:4px}
+.home-destinations button:hover{border-color:var(--home-accent);background:var(--home-feature)}
+.home-destinations strong{font-size:16px}
+.home-destinations small{grid-row:2;grid-column:1 / -1;color:var(--muted);font-size:14px}
+.home-destinations span{grid-row:1;grid-column:2;color:var(--home-accent)}
+.workbook-toolbar p{margin:0}
+.workbook-filters{display:flex;gap:8px 16px;flex-wrap:wrap}
+#workbook-list{margin-top:16px;border-top:1px solid var(--line)}
+.workbook-stage{border-bottom:1px solid var(--line);scroll-margin-top:16px}
+.workbook-stage summary{display:grid;grid-template-columns:22px 1fr auto;gap:8px;align-items:center;padding:15px 8px;cursor:pointer;list-style:none}
+.workbook-stage summary::-webkit-details-marker{display:none}
+.workbook-stage summary::before{content:"";width:8px;height:8px;border-right:2px solid var(--accent);border-bottom:2px solid var(--accent);transform:rotate(-45deg);margin-inline:4px 8px}
+.workbook-stage[open] summary::before{transform:rotate(45deg)}
+.workbook-stage summary:hover{background:var(--panel-soft)}
+.workbook-stage summary strong{font-size:19px}
+.workbook-stage summary small,.workbook-stage>p,.workbook-meta{color:var(--muted);font-size:14px}
+.workbook-stage>p{margin:0 0 4px;padding-inline:38px 8px}
+.workbook-list{margin:0 0 8px;padding:0 8px 0 38px;list-style:none}
+.workbook-row{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:8px 14px;border-top:1px solid var(--line);padding:11px 0}
+.workbook-row h4,.workbook-row p{margin:0}
+.workbook-row h4{font-size:17px}
+.workbook-row p{font-size:14px;color:var(--muted)}
+.workbook-meta{display:flex;gap:4px 12px;flex-wrap:wrap;margin-top:3px}
+.ccna-tag{color:var(--accent);font-weight:700}
+.next-lab-name{display:block;font-size:13px}
+#lab-page{color-scheme:light;grid-template-areas:"stage divider task" "stage divider panel";grid-template-columns:minmax(0,1fr) 12px clamp(300px,var(--lab-panel-width,420px),calc(100% - 332px));grid-template-rows:auto minmax(0,1fr);height:calc(100dvh - var(--header-height,61px));background:var(--panel)}
+#lab-page .action-card{grid-area:task;position:static;width:auto;max-height:38vh;border-radius:0;border-width:0 0 1px 1px;box-shadow:none}
+#lab-page .lab-panel{grid-area:panel;overflow:hidden}
+.lab-divider{grid-area:divider;display:grid;place-items:center;background:var(--panel-soft);border-inline:1px solid var(--line);cursor:col-resize;touch-action:none;user-select:none}
+.lab-divider::after{content:"";width:4px;height:38px;border-radius:3px;background:var(--muted)}
+.lab-divider:hover,.lab-divider:focus-visible,#lab-page.is-resizing .lab-divider{background:var(--accent-soft)}
+#lab-page.is-resizing{cursor:col-resize;user-select:none}
+#lab-page.is-resizing #scene{pointer-events:none}
+.workbench{grid-area:stage;display:grid;grid-template-rows:minmax(0,1fr) auto;min-height:0;background:var(--panel-soft)}
+#scene{background:#aeb9bd}
+.lab-note-toggle{position:absolute;left:12px;bottom:12px;z-index:4;width:44px;height:44px;padding:0;font-size:22px}
+.lab-note-toggle[aria-expanded=true]{background:var(--accent-soft);border-color:var(--accent)}
+.lab-note{position:absolute;left:12px;bottom:64px;z-index:4;display:flex;flex-direction:column;width:min(var(--note-width,340px),calc(100% - 24px));height:var(--note-height,auto);max-height:calc(100% - 76px);overflow:auto;padding:12px;background:var(--panel);border:1px solid var(--line);border-radius:4px;box-shadow:0 6px 20px rgb(0 0 0/.12)}
+.lab-note header{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:10px}
+.lab-note-actions{display:flex;align-items:center;gap:6px}
+.lab-note-resize{cursor:nesw-resize;touch-action:none;user-select:none}
+.lab-note textarea{display:block;flex:1 1 auto;width:100%;min-height:72px;resize:none;padding:8px 10px;background:var(--panel);border:1px solid var(--line);border-radius:4px;font:inherit;color:inherit}
+.lab-note p{margin:5px 0 0;color:var(--muted);font-size:12px}
+.workbench-tools{display:flex;align-items:center;flex-wrap:wrap;gap:8px 12px;background:var(--panel);border-top:1px solid var(--line);padding:8px 12px;min-height:54px}
+.bench-controls{font-size:13px;color:var(--muted)}
+#lab-page .selection-bar{position:static;transform:none;background:var(--accent-soft);color:var(--ink);box-shadow:none;border:1px solid var(--line);border-radius:6px;padding:3px 8px;font-size:13px;max-width:100%}
+#lab-page .selection-bar button{background:var(--panel);border-radius:5px}
+#lab-page .device-card{position:static;width:auto;max-height:31vh;border-width:0 0 1px;border-radius:0;box-shadow:none;flex:none}
+.quick-ports{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:6px}
+.quick-ports li{display:block;padding:4px 6px;background:var(--panel-soft);border:1px solid var(--line);border-radius:5px}
+.quick-ports small{display:block;color:var(--muted)}
+.quick-ports .dot{margin-right:5px}
+.device-details{margin-top:8px;color:var(--muted)}
+.device-details summary{cursor:pointer}
+#lab-page .action-card>.small{margin:0 6px 5px 0}
+#lab-page .action-card>.hint-row{display:inline-flex;vertical-align:middle}
+#lab-page .dot.on{box-shadow:none}
+@media(max-width:900px){
+  #lab-page{grid-template-areas:"task" "stage" "panel";grid-template-columns:minmax(0,1fr);grid-template-rows:auto auto auto;height:auto}
+  .lab-divider{display:none}
+  #lab-page .action-card{max-height:none;border-left:0}
+  #lab-page #stage{height:clamp(350px,55vh,530px)}
+  #lab-page .lab-panel{overflow:visible}
+  #lab-page .device-card{max-height:none}
+}
+@media(max-width:680px){
+  .home-feature{grid-template-columns:1fr}
+  .home-topology{display:none}
+  .home-destinations{grid-template-columns:1fr;gap:0;border-top:1px solid var(--line)}
+  .home-destinations button{border:0;border-bottom:1px solid var(--line);border-radius:0;padding:9px 3px;background:transparent}
+  .home-menu{margin-top:19px}
+  .workbook-stage summary strong{font-size:17px}
+  .workbook-list,.workbook-stage>p{padding-left:15px}
+  .workbook-row{grid-template-columns:minmax(0,1fr) auto}
+  .top h1{font-size:18px}
+}
 </style>
 </head>
 <body>
 <header class="top">
-  <h1>3D 네트워크 실습실</h1>
+  <h1><a href="./" id="home-link" aria-label="3D 네트워크 실습실 홈">3D 네트워크 실습실</a></h1>
   <nav class="mode-switch" aria-label="화면 전환">
-    <button type="button" data-mode="lab" aria-pressed="true">3D 실습</button>
+    <button type="button" data-mode="home" aria-pressed="true">홈</button>
+    <button type="button" data-mode="lab" aria-pressed="false">3D 실습</button>
+    <button type="button" data-mode="workbook" aria-pressed="false">단계별 실습</button>
     <button type="button" data-mode="diagram" aria-pressed="false">회사 구성도</button>
   </nav>
-  <span class="top-controls" id="lab-controls">
+  <label class="theme-control" id="theme-control">화면 테마 <select id="theme-select"><option value="light">라이트 모드</option><option value="dark">다크 모드</option></select></label>
+  <span class="top-controls" id="lab-controls" hidden>
     <label>실습 <select id="lab-select" aria-label="실습 선택"></select></label>
     <button id="reset-lab" type="button">이 실습 처음부터</button>
   </span>
@@ -375,6 +495,40 @@ code{font-family:"JetBrains Mono",ui-monospace,monospace;font-size:.9em;backgrou
     <button id="reset-diagram" type="button">처음부터</button>
   </span>
 </header>
+<main class="home" id="home-page">
+  <section class="home-feature" aria-labelledby="home-heading">
+    <div id="home-task"></div>
+    <div class="home-topology" id="home-topology" role="img" aria-label="PC A와 PC B를 같은 스위치에 연결">
+      <div class="topology-node"><i class="topology-pc" aria-hidden="true"></i><span>PC A</span></div>
+      <span class="topology-wire" aria-hidden="true"></span>
+      <div class="topology-node"><i class="topology-switch" aria-hidden="true"></i><span>스위치</span></div>
+      <span class="topology-wire" aria-hidden="true"></span>
+      <div class="topology-node"><i class="topology-pc" aria-hidden="true"></i><span>PC B</span></div>
+    </div>
+  </section>
+  <section aria-labelledby="home-menu-heading" class="home-menu">
+    <h2 id="home-menu-heading">실습 메뉴</h2>
+    <div class="home-destinations">
+      <button type="button" data-action="open-course"><strong>실습 문제 풀기</strong><small>단계별 목록에서 풀어 볼 문제를 고르세요.</small><span aria-hidden="true">→</span></button>
+      <button type="button" data-action="open-company"><strong>회사 구성도 둘러보기</strong><small>사무실과 지사의 연결을 따라가 보세요.</small><span aria-hidden="true">→</span></button>
+      <button type="button" data-action="open-free" data-option="empty"><strong>자유 실습실</strong><small>빈 작업대에서 장비를 놓고 연결해 보세요.</small><span aria-hidden="true">→</span></button>
+      <button type="button" data-action="open-course" data-option="linux"><strong>리눅스 명령어</strong><small>가상 터미널에서 파일과 경로를 조회하세요.</small><span aria-hidden="true">→</span></button>
+      <button type="button" data-action="open-course" data-option="packet"><strong>패킷 분석</strong><small>통신을 캡처하고 응답이 오가는지 확인하세요.</small><span aria-hidden="true">→</span></button>
+    </div>
+  </section>
+</main>
+<main class="workbook" id="workbook-page" hidden>
+  <h2 id="workbook-heading" tabindex="-1">단계별 실습</h2>
+  <div class="workbook-toolbar">
+    <p id="workbook-progress"></p>
+    <div class="workbook-filters">
+      <label>실습 유형 <select id="workbook-kind"><option value="">전체 실습</option><option value="linux">리눅스 명령어</option><option value="packet">패킷 분석</option></select></label>
+      <label>주제 <select id="workbook-topic"><option value="">전체 주제</option></select></label>
+      <label><input type="checkbox" id="workbook-ccna"> CCNA 실습만</label>
+    </div>
+  </div>
+  <div id="workbook-list"></div>
+</main>
 <main class="layout diagram-layout" id="diagram-page" hidden>
   <section class="stage diagram-stage" aria-label="회사 네트워크 구성도">
     <svg id="diagram-svg" role="group" aria-label="회사 네트워크 구성도. 장비와 연결선을 눌러 설명을 볼 수 있습니다." preserveAspectRatio="xMidYMid meet"></svg>
@@ -398,14 +552,17 @@ code{font-family:"JetBrains Mono",ui-monospace,monospace;font-size:.9em;backgrou
     <div class="tab-body" id="diagram-checklist" role="tabpanel" hidden></div>
   </aside>
 </main>
-<main class="layout" id="lab-page">
-  <section class="stage" id="stage" aria-label="3D 실습 책상">
+<main class="layout" id="lab-page" hidden>
+  <div class="action-card" id="action-card" aria-live="polite"></div>
+  <section class="workbench" aria-label="3D 실습 책상">
+    <div class="stage" id="stage">
     <div id="scene"></div>
-    <div class="action-card" id="action-card" aria-live="polite"></div>
-    <div class="stage-tools"><button id="view-all" type="button" class="small">전체 보기</button></div>
-    <p class="walk-hint">걷기: ↑↓ 앞뒤, ←→ 돌기, A/D 옆걸음<br>Q/E 낮게/높게, R/F 위/아래 보기</p>
-    <div class="device-card" id="device-card" hidden></div>
-    <div class="selection-bar" id="selection-bar" hidden></div>
+    <button type="button" class="lab-note-toggle" id="lab-note-toggle" aria-label="실습 메모" aria-controls="lab-note" aria-expanded="false"><span aria-hidden="true">📝</span></button>
+    <section class="lab-note" id="lab-note" aria-labelledby="lab-note-title" hidden>
+      <header><strong id="lab-note-title">실습 메모</strong><div class="lab-note-actions"><button type="button" class="close small" id="lab-note-close">닫기</button><button type="button" class="small lab-note-resize" id="lab-note-resize" aria-label="메모창 크기 조절" title="대각선으로 드래그하거나 방향키로 크기 조절">↗</button></div></header>
+      <textarea id="lab-note-input" aria-labelledby="lab-note-title" rows="5" placeholder="기억할 명령이나 확인한 내용을 적으세요."></textarea>
+      <p id="lab-note-status" role="status"></p>
+    </section>
     <div class="toast" id="toast" role="status"></div>
     <section class="capture-window" id="capture-window" role="dialog" aria-labelledby="capture-window-title" hidden>
       <header><strong id="capture-window-title">패킷 캡처</strong><button type="button" class="small close" data-action="capture-close" aria-label="캡처 창 닫기">닫기</button></header>
@@ -463,8 +620,16 @@ code{font-family:"JetBrains Mono",ui-monospace,monospace;font-size:.9em;backgrou
         </div>
       </div>
     </section>
+    </div>
+    <div class="workbench-tools">
+      <button id="view-all" type="button" class="small">전체 보기</button>
+      <span class="bench-controls">드래그하면 회전하고 스크롤하면 확대됩니다.</span>
+      <div class="selection-bar" id="selection-bar" hidden></div>
+    </div>
   </section>
-  <aside class="panel">
+  <div class="lab-divider" id="lab-divider" role="separator" tabindex="0" aria-label="실습 안내 너비" aria-orientation="vertical" aria-controls="action-card lab-side-panel" title="좌우로 드래그하여 너비 조절, 두 번 클릭하여 기본 너비로 복원"></div>
+  <aside class="panel lab-panel" id="lab-side-panel">
+    <div class="device-card" id="device-card" hidden></div>
     <nav class="tabs" role="tablist">
       <button type="button" role="tab" data-tab="lesson" aria-selected="true">실습 안내</button>
       <button type="button" role="tab" data-tab="devices" aria-selected="false">장비 목록</button>
@@ -484,8 +649,10 @@ code{font-family:"JetBrains Mono",ui-monospace,monospace;font-size:.9em;backgrou
 <script src="freelab.js"></script>
 <script src="capture.js"></script>
 <script src="linux.js"></script>
+<script src="labs-practice.js"></script>
 <script src="diagrams.js"></script>
 <script src="diagram-view.js"></script>
+<script src="curriculum.js"></script>
 <script src="app.js"></script>
 </body>
 </html>

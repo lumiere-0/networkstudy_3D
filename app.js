@@ -14,6 +14,7 @@
 
   const DESK_TOP_HEIGHT = 0.75;
   const GEAR_STACK_HEIGHT = 0.1;
+  const SCENE_FONT = 'Pretendard, "Malgun Gothic", sans-serif';
   const STORAGE_KEY = 'netlab3d.progress.v1';
   const SESSION_KEY = 'netlab3d.session.v1';
   const THEME_KEY = 'netlab3d.theme';
@@ -127,7 +128,7 @@
 
     function createLabelSprite(text, scale = 1) {
       const { context, texture } = createCanvasTexture(512, 128);
-      context.font = '700 54px "Noto Sans KR", sans-serif';
+      context.font = `700 54px ${SCENE_FONT}`;
       const boxWidth = Math.min(500, context.measureText(text).width + 64);
       context.fillStyle = 'rgba(22, 32, 30, 0.84)';
       drawRoundedRect(context, (512 - boxWidth) / 2, 22, boxWidth, 84, 24);
@@ -150,7 +151,7 @@
       boardContext.fillStyle = '#fbfbf8';
       boardContext.fillRect(0, 0, 1024, 420);
       boardContext.fillStyle = '#1f4e8c';
-      boardContext.font = '700 50px "Noto Sans KR", sans-serif';
+      boardContext.font = `700 50px ${SCENE_FONT}`;
       boardContext.fillText(boardContent.title, 48, 90, 928);
       boardContext.strokeStyle = '#1f4e8c';
       boardContext.lineWidth = 4;
@@ -159,7 +160,7 @@
       boardContext.lineTo(976, 118);
       boardContext.stroke();
       boardContext.fillStyle = '#c0392b';
-      boardContext.font = '500 38px "Noto Sans KR", sans-serif';
+      boardContext.font = `500 38px ${SCENE_FONT}`;
       boardContent.lines.forEach((line, index) => boardContext.fillText(line, 60, 196 + index * 66, 900));
       board.texture.needsUpdate = true;
     }
@@ -366,9 +367,9 @@
       faceContext.fillStyle = model.faceColor;
       faceContext.fillRect(0, 0, canvasWidth, 102);
       faceContext.fillStyle = '#e8eef2';
-      faceContext.font = '700 28px "Noto Sans KR", sans-serif';
+      faceContext.font = `700 28px ${SCENE_FONT}`;
       faceContext.fillText(device.hostName, 34, 44);
-      faceContext.font = '400 18px "Noto Sans KR", sans-serif';
+      faceContext.font = `400 18px ${SCENE_FONT}`;
       faceContext.fillText(model.subtitle, 34, 74);
       faceContext.font = '700 20px "JetBrains Mono", monospace';
       faceContext.textAlign = 'center';
@@ -523,17 +524,17 @@
       context.fillStyle = '#263b46';
       context.fillRect(0, 0, 512, 320);
       context.fillStyle = '#ffffff';
-      context.font = '700 38px "Noto Sans KR", sans-serif';
+      context.font = `700 38px ${SCENE_FONT}`;
       context.fillText(device.name, 32, 58);
       if (device.ip.mode === 'dhcp') {
-        context.font = '600 20px "Noto Sans KR", sans-serif';
+        context.font = `600 20px ${SCENE_FONT}`;
         context.fillText('DHCP 자동', 360, 56);
       }
-      context.font = '400 23px "Noto Sans KR", sans-serif';
+      context.font = `400 23px ${SCENE_FONT}`;
       context.fillText(`IP 주소     ${device.ip.address || '없음'}`, 32, 108);
       context.fillText(`마스크       ${device.ip.mask || '없음'}`, 32, 142);
       context.fillText(`게이트웨이  ${device.ip.gateway || '없음'}`, 32, 176);
-      context.font = '400 19px "Noto Sans KR", sans-serif';
+      context.font = `400 19px ${SCENE_FONT}`;
       context.fillStyle = 'rgba(255,255,255,0.8)';
       context.fillText('화면을 클릭하면 IP 설정, 명령 프롬프트, 웹 브라우저', 32, 222);
       context.fillStyle = 'rgba(8, 16, 24, 0.82)';
@@ -543,7 +544,7 @@
       context.arc(36, 291, 10, 0, Math.PI * 2);
       context.fill();
       context.fillStyle = '#ffffff';
-      context.font = '500 22px "Noto Sans KR", sans-serif';
+      context.font = `500 22px ${SCENE_FONT}`;
       context.fillText(linkUp ? '네트워크 케이블 연결됨' : '네트워크 케이블이 분리됨', 58, 299);
       texture.needsUpdate = true;
     }
@@ -557,7 +558,7 @@
       context.fillText(device.hostName, 18, 44);
       context.font = '500 24px "JetBrains Mono", monospace';
       context.fillText(device.ip.address || 'NO IP', 18, 88);
-      context.font = '500 22px "Noto Sans KR", sans-serif';
+      context.font = `500 22px ${SCENE_FONT}`;
       context.fillText(device.screenText ?? '웹, DNS 서비스', 18, 128);
       context.fillStyle = linkUp ? '#43d17a' : '#ff6b5e';
       context.fillText(linkUp ? 'LINK UP' : 'LINK DOWN', 18, 172);

@@ -6,12 +6,13 @@
 <title>3D 네트워크 실습실</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700&family=JetBrains+Mono:wght@400;600&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600&display=swap">
+<link rel="stylesheet" crossorigin href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard-dynamic-subset.css">
 <style>
 /* VOICE: 학원 실습실 조교처럼 차분하고 친절함, 한 번에 한 가지 행동만 안내함
    IDEA: 실습 책상 위 장비와 그 옆에 놓인 실습 지시서 한 장
    PICTURE: 책상, PC 두 대, 스위치, 랜선이 놓인 3D 장면이 화면 대부분을 차지함
-   COLOUR and TYPE: 따뜻한 회백색 실습실, 진한 청록 강조, 링크 초록과 경고 빨강, Noto Sans KR 과 JetBrains Mono
+   COLOUR and TYPE: 따뜻한 회백색 실습실, 진한 청록 강조, 링크 초록과 경고 빨강, Pretendard와 JetBrains Mono
    LAYOUT: 왼쪽 3D 무대 위에 지금 할 일 카드, 오른쪽에 실습 지시서와 장비 목록 탭, 좁은 화면은 위아래로 쌓음 */
 :root{color-scheme:light dark;
   --bg:light-dark(#f3f0ea,#101513);--panel:light-dark(#ffffff,#182020);--panel-soft:light-dark(#f7f5f0,#1e2827);
@@ -21,7 +22,7 @@
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 [hidden]{display:none!important}
-body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Noto Sans KR",system-ui,sans-serif;overflow-x:clip}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.7 Pretendard,"Malgun Gothic",system-ui,sans-serif;overflow-x:clip}
 button,input,select{font:inherit;color:inherit}
 button{cursor:pointer;border:1px solid var(--line);background:var(--panel);border-radius:8px;padding:8px 14px;min-height:40px}
 button:hover{border-color:var(--accent)}
@@ -43,7 +44,7 @@ code{font-family:"JetBrains Mono",ui-monospace,monospace;font-size:.9em;backgrou
 
 .action-card{position:absolute;top:12px;left:12px;width:min(440px,calc(100% - 140px));max-height:calc(100% - 24px);overflow-y:auto;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:14px 16px;box-shadow:0 10px 30px rgb(0 0 0/.14)}
 .card-label{margin:0 0 4px;font-size:13px;color:var(--accent);font-weight:700}
-.instruction{margin:0 0 10px;font-size:17px;line-height:1.5}
+.instruction{margin:0 0 14px;font-size:17px;line-height:1.7}
 .hint-row{display:flex;flex-wrap:wrap;gap:6px}
 .hint-text{margin:8px 0 0;padding:8px 10px;background:var(--hint);border:1px solid var(--hint-line);border-radius:8px;font-size:15px}
 .hint-text b{display:block;font-size:13px}
@@ -74,16 +75,16 @@ code{font-family:"JetBrains Mono",ui-monospace,monospace;font-size:.9em;backgrou
 .tabs button[aria-selected=true]{border-bottom-color:var(--accent);color:var(--ink);font-weight:700}
 .tab-body{flex:1;overflow-y:auto;padding:16px 18px 32px}
 .tab-body h2{font-size:22px;line-height:1.2;margin:0 0 8px;text-wrap:balance}
-.tab-body h3{font-size:16px;margin:20px 0 8px}
-.goal{margin:0 0 12px;color:var(--muted)}
-.terms{border:1px solid var(--line);border-radius:10px;padding:8px 12px;background:var(--panel-soft)}
+.tab-body h3{font-size:16px;margin:24px 0 10px}
+.goal{margin:0 0 16px;color:var(--muted)}
+.terms{border:1px solid var(--line);border-radius:8px;padding:12px 14px;background:var(--panel-soft)}
 .terms summary{cursor:pointer;font-weight:500}
-.terms dl{margin:8px 0 0;font-size:15px}.terms dt{font-weight:700;margin-top:8px}.terms dt span{font-weight:400;color:var(--muted)}.terms dd{margin:2px 0 0}
-.status-list{list-style:none;margin:0;padding:0;display:grid;gap:8px;font-size:15px}
-.status-list li{display:flex;gap:10px;align-items:baseline;padding:8px 10px;border:1px solid var(--line);border-radius:8px}
+.terms dl{margin:10px 0 0;font-size:15px}.terms dt{font-weight:700;margin-top:10px}.terms dt span{font-weight:400;color:var(--muted)}.terms dd{margin:2px 0 0}
+.status-list{list-style:none;margin:0;padding:0;display:grid;gap:12px;font-size:15px}
+.status-list li{display:flex;gap:10px;align-items:baseline;padding:10px 12px;border:1px solid var(--line);border-radius:8px}
 .status-list small{display:block;color:var(--muted);font-size:14px}
-.steps{list-style:none;margin:0;padding:0;display:grid;gap:8px}
-.steps li{display:grid;grid-template-columns:26px minmax(0,1fr);gap:10px;padding:10px;border:1px solid var(--line);border-radius:10px;font-size:15px}
+.steps{list-style:none;margin:0;padding:0;display:grid;gap:12px}
+.steps li{display:grid;grid-template-columns:26px minmax(0,1fr);gap:10px;padding:12px;border:1px solid var(--line);border-radius:8px;font-size:15px}
 .steps li.current{border-color:var(--accent);background:var(--accent-soft)}
 .steps li.pending{opacity:.62}
 .mark{width:24px;height:24px;border-radius:50%;border:2px solid var(--line);display:grid;place-items:center;font-size:13px;font-weight:700;color:var(--muted)}
@@ -136,7 +137,7 @@ code{font-family:"JetBrains Mono",ui-monospace,monospace;font-size:.9em;backgrou
 .quiz-question{margin:0 0 8px;padding:8px 10px;border-left:4px solid var(--accent);background:var(--accent-soft);border-radius:4px}
 .quiz-question b{display:block;font-size:13px;color:var(--accent)}
 .quiz-options{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px}
-.quiz-options button{font-family:"JetBrains Mono","Noto Sans KR",monospace;font-size:15px}
+.quiz-options button{font-family:"JetBrains Mono",Pretendard,"Malgun Gothic",monospace;font-size:15px}
 .port-lines b,.port-table b{font-weight:500;color:var(--accent)}
 
 .mode-switch{display:flex;border:1px solid var(--line);border-radius:10px;overflow:hidden}
@@ -149,7 +150,7 @@ code{font-family:"JetBrains Mono",ui-monospace,monospace;font-size:.9em;backgrou
 .diagram-stage{background:var(--panel-soft);--request:#0f8a92;--response:#d9822b}
 #diagram-svg{position:absolute;inset:0;width:100%;height:100%;cursor:grab;touch-action:none;user-select:none}
 #diagram-svg.dragging{cursor:grabbing}
-#diagram-svg text{fill:var(--ink);font-family:"Noto Sans KR",sans-serif}
+#diagram-svg text{fill:var(--ink);font-family:inherit}
 #diagram-svg .placeholder{font-size:28px;font-weight:700}#diagram-svg .placeholder.small{font-size:20px;font-weight:400;fill:var(--muted)}
 .zone{stroke-width:2;stroke-dasharray:10 6}
 .zone.inside{fill:light-dark(#eef6f4,#162523);stroke:var(--accent)}
@@ -231,7 +232,7 @@ code{font-family:"JetBrains Mono",ui-monospace,monospace;font-size:.9em;backgrou
 .ok-text{color:var(--ok)}
 .card-head-row{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}
 .mode-toggle{display:flex;gap:4px}.mode-toggle button[aria-pressed=true]{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
-.situation{margin:4px 0 10px;padding:8px 10px;border-radius:8px;background:var(--panel-soft);border:1px dashed var(--line);font-size:15px}
+.situation{margin:6px 0 14px;padding:10px 12px;border-radius:8px;background:var(--panel-soft);border:1px solid var(--line);font-size:15px}
 .situation b{display:block;font-size:13px;color:var(--muted)}
 .group-label{margin:0 0 2px;font-size:13px;color:var(--accent);font-weight:700}
 .cmd-guide{margin:0 0 10px;padding:8px 10px;border:1px solid var(--line);border-radius:8px;font-size:14px;background:var(--panel)}
@@ -241,13 +242,13 @@ code{font-family:"JetBrains Mono",ui-monospace,monospace;font-size:.9em;backgrou
 .lab-diagram .node.linux rect{stroke:#2e7d32;stroke-width:2.5}.diagram-legend .key.linux{background:#fff;border:2.5px solid #2e7d32;width:14px;height:10px;border-radius:3px}
 .report{width:100%;border-collapse:collapse;margin:8px 0;font-size:14px}.report caption{text-align:left;font-weight:700;padding:4px 0}
 .report th{text-align:left;white-space:nowrap;vertical-align:top;padding:6px 8px 6px 0;color:var(--accent)}.report td{padding:6px 0;border-top:1px solid var(--line)}.report th{border-top:1px solid var(--line)}
-.ccna{margin:10px 0;border:1px solid var(--line);border-radius:10px;padding:8px 12px}.ccna summary{cursor:pointer;font-weight:500}
-.ccna-table{width:100%;border-collapse:collapse;font-size:14px;margin-top:6px}.ccna-table th,.ccna-table td{text-align:left;padding:5px 4px;border-top:1px solid var(--line);vertical-align:top}
+.ccna{margin:16px 0 20px;border:1px solid var(--line);border-radius:8px;padding:12px 14px}.ccna summary{cursor:pointer;font-weight:500}
+.ccna-table{width:100%;border-collapse:collapse;font-size:14px;margin-top:10px}.ccna-table th,.ccna-table td{text-align:left;padding:5px 4px;border-top:1px solid var(--line);vertical-align:top}
 .ccna-table td:nth-child(n+2),.ccna-table th:nth-child(n+2){white-space:nowrap;font-family:"JetBrains Mono",monospace;font-size:13px}
 .badge{display:inline-block;padding:0 6px;border-radius:999px;font-size:12px;font-weight:700}.badge.both{background:var(--accent-soft);color:var(--accent)}.badge.v11{background:var(--hint);color:#8a5a00}.badge.v20{background:#e6ecff;color:#2848a8}
 .support-note{margin:8px 0 4px;padding:6px 8px;background:var(--hint);border:1px solid var(--hint-line);border-radius:6px;font-size:14px}.support-note b{display:block;font-size:13px}
 .small-note{font-size:13px;margin:6px 0 0}
-.lab-diagram{width:100%;height:auto;background:var(--panel-soft);border:1px solid var(--line);border-radius:10px;font-family:"Noto Sans KR",sans-serif}
+.lab-diagram{width:100%;height:auto;background:var(--panel-soft);border:1px solid var(--line);border-radius:10px}
 .lab-diagram .link{stroke-width:3}.lab-diagram .link.up{stroke:var(--ok)}.lab-diagram .link.down{stroke:var(--bad);stroke-dasharray:6 5}.lab-diagram .link.wireless{stroke:#3a7bd5;stroke-dasharray:2 6;stroke-linecap:round}
 .lab-diagram .link.documented{stroke-width:4;stroke-opacity:.75}
 .lab-diagram .port-label{font:11px "JetBrains Mono",monospace;fill:var(--ink);text-anchor:middle;paint-order:stroke;stroke:var(--panel-soft);stroke-width:3}

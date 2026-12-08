@@ -363,36 +363,57 @@ code{font-family:"JetBrains Mono",ui-monospace,monospace;font-size:.9em;backgrou
 .workbook-progress p{margin:0}
 .workbook-toolbar label{display:flex;align-items:center;gap:8px}
 .workbook-toolbar select{min-height:40px;background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:0 8px}
-.workbook-list{list-style:none;padding:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,290px),1fr));gap:12px}
-.workbook-card{height:100%;display:flex;flex-direction:column;align-items:flex-start;padding:16px;background:var(--panel);border:1px solid var(--line);border-radius:12px}
-.workbook-card h3,.workbook-card p{margin:0 0 10px}
-.workbook-card .group-label{display:flex;justify-content:space-between;gap:8px;width:100%}
-.workbook-card button{margin-top:auto}
+
 /* Home and course use the selected theme. The workbench has fixed task lighting. */
 :root{--bg:light-dark(#edf1f3,#11191d);--panel:light-dark(#fff,#1b252a);--panel-soft:light-dark(#f5f7f8,#202e34);--ink:light-dark(#202d34,#e9eff1);--muted:light-dark(#505f67,#acbec6);--line:light-dark(#d2dade,#36464f);--accent:light-dark(#075d68,#74cbd1);--accent-soft:light-dark(#e2f0f1,#1e3b40)}
 .theme-control select{font-size:14px;min-height:36px}
-.home{padding-top:34px}
-.home-brief{background:var(--panel);border:1px solid var(--line);border-left:5px solid var(--accent);padding:clamp(18px,4vw,34px);margin-bottom:24px}
-.home-brief h2{font-size:clamp(26px,4vw,38px);margin:0 0 12px}
-.home-brief p{margin:0 0 16px;max-width:60ch}
-.home-task-action{display:flex;align-items:center;flex-wrap:wrap;gap:10px 16px}
-.home-task-action span{color:var(--muted)}
-.home-columns{display:grid;grid-template-columns:minmax(0,2fr) minmax(220px,1fr);gap:24px;align-items:start}
-.home-columns h2{font-size:23px}
-.course-overview{list-style:none;padding:0;margin:0;border-top:1px solid var(--line)}
-.course-overview li{border-bottom:1px solid var(--line)}
-.course-overview button{display:grid;grid-template-columns:32px 1fr;align-items:center;gap:10px;width:100%;text-align:left;padding:12px 10px;border:0;border-radius:0}
-.course-overview button:hover{background:var(--accent-soft)}
-.course-overview small{display:block;color:var(--muted);font-size:14px}
-.course-overview strong:first-child{color:var(--accent);font:700 16px ui-monospace,monospace}
-.home-free{background:var(--panel);border:1px solid var(--line);padding:18px}
-.home-free p{margin:0 0 14px;color:var(--muted)}
-.free-launches,.workbook-filters{display:flex;gap:8px 16px;flex-wrap:wrap}
-.workbook-stage{margin:24px 0;scroll-margin-top:16px}
-.workbook-stage h3{font-size:22px;margin:0}
-.workbook-stage>p{margin:4px 0;color:var(--muted)}
-.workbook-card h4{font-size:17px;margin:0 0 8px}
+.home,.workbook{width:min(1080px,100%);padding:clamp(20px,4vw,46px);margin-inline:auto}
+.home{--home-accent:light-dark(#294bb8,#aac0ff);--home-feature:light-dark(#e7ecfc,#202d4e)}
+.home-feature{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);align-items:center;gap:32px;background:var(--home-feature);padding:clamp(20px,4vw,42px);border-radius:16px}
+.home-feature:has(.home-topology[hidden]){grid-template-columns:minmax(0,1fr)}
+#home-heading:focus,#workbook-heading:focus{outline:none}
+.home-feature h2{font-size:clamp(29px,4.5vw,53px);line-height:1.13;margin:0 0 12px;letter-spacing:-.04em}
+.home-feature .home-eyebrow{margin:0 0 9px;color:var(--home-accent);font-weight:700;font-size:15px}
+.home-feature p{margin:0 0 14px;max-width:58ch}
+.home-feature .home-step,.home-feature .home-level{color:var(--muted);font-size:14px}
+.home-feature button.primary{background:var(--home-accent);border-color:var(--home-accent);color:light-dark(#fff,#141f3b);min-height:45px;font-weight:700;padding-inline:19px}
+.home-topology{display:flex;margin:0;align-items:center;justify-content:center;gap:8px;color:var(--home-accent)}
+.topology-node{display:grid;place-items:center;gap:13px;position:relative;min-width:52px;height:57px}
+.topology-node span{white-space:nowrap;font-size:13px;font-weight:700}
+.topology-pc,.topology-switch{display:block;background:var(--panel);border:2px solid currentColor}
+.topology-pc{width:46px;height:32px;border-radius:4px;position:relative}
+.topology-pc::after{content:"";position:absolute;left:12px;right:12px;bottom:-6px;border-bottom:2px solid currentColor}
+.topology-switch{width:59px;height:22px;border-radius:4px;align-self:center;position:relative}
+.topology-switch::after{content:"";position:absolute;inset:7px auto auto 9px;width:6px;height:5px;background:currentColor;box-shadow:10px 0,20px 0,30px 0}
+.topology-wire{width:clamp(14px,4vw,64px);border-bottom:2px solid currentColor;align-self:flex-start;margin-top:17px}
+.home-menu{margin-top:28px}
+.home-menu h2{font-size:23px;letter-spacing:-.025em;margin:0 0 10px}
+.home-destinations{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.home-destinations button{display:grid;grid-template-columns:1fr auto;column-gap:9px;row-gap:4px;align-content:start;text-align:left;padding:14px 15px;border-radius:10px}
+.home-destinations button:hover{border-color:var(--home-accent);background:var(--home-feature)}
+.home-destinations strong{font-size:16px}
+.home-destinations small{grid-row:2;grid-column:1 / -1;color:var(--muted);font-size:14px}
+.home-destinations span{grid-row:1;grid-column:2;color:var(--home-accent)}
+.workbook-toolbar p{margin:0}
+.workbook-filters{display:flex;gap:8px 16px;flex-wrap:wrap}
+#workbook-list{margin-top:16px;border-top:1px solid var(--line)}
+.workbook-stage{border-bottom:1px solid var(--line);scroll-margin-top:16px}
+.workbook-stage summary{display:grid;grid-template-columns:22px 1fr auto;gap:8px;align-items:center;padding:15px 8px;cursor:pointer;list-style:none}
+.workbook-stage summary::-webkit-details-marker{display:none}
+.workbook-stage summary::before{content:"";width:8px;height:8px;border-right:2px solid var(--accent);border-bottom:2px solid var(--accent);transform:rotate(-45deg);margin-inline:4px 8px}
+.workbook-stage[open] summary::before{transform:rotate(45deg)}
+.workbook-stage summary:hover{background:var(--panel-soft)}
+.workbook-stage summary strong{font-size:19px}
+.workbook-stage summary small,.workbook-stage>p,.workbook-meta{color:var(--muted);font-size:14px}
+.workbook-stage>p{margin:0 0 4px;padding-inline:38px 8px}
+.workbook-list{margin:0 0 8px;padding:0 8px 0 38px;list-style:none}
+.workbook-row{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:8px 14px;border-top:1px solid var(--line);padding:11px 0}
+.workbook-row h4,.workbook-row p{margin:0}
+.workbook-row h4{font-size:17px}
+.workbook-row p{font-size:14px;color:var(--muted)}
+.workbook-meta{display:flex;gap:4px 12px;flex-wrap:wrap;margin-top:3px}
 .ccna-tag{color:var(--accent);font-weight:700}
+.next-lab-name{display:block;font-size:13px}
 #lab-page{color-scheme:light;grid-template-areas:"stage task" "stage panel";grid-template-rows:auto minmax(0,1fr);height:calc(100dvh - var(--header-height,61px));background:var(--panel)}
 #lab-page .action-card{grid-area:task;position:static;width:auto;max-height:38vh;border-radius:0;border-width:0 0 1px 1px;box-shadow:none}
 #lab-page .lab-panel{grid-area:panel;overflow:hidden}
@@ -419,7 +440,17 @@ code{font-family:"JetBrains Mono",ui-monospace,monospace;font-size:.9em;backgrou
   #lab-page .lab-panel{overflow:visible}
   #lab-page .device-card{max-height:none}
 }
-@media(max-width:560px){.home-columns{grid-template-columns:1fr}.top h1{font-size:18px}}
+@media(max-width:680px){
+  .home-feature{grid-template-columns:1fr}
+  .home-topology{display:none}
+  .home-destinations{grid-template-columns:1fr;gap:0;border-top:1px solid var(--line)}
+  .home-destinations button{border:0;border-bottom:1px solid var(--line);border-radius:0;padding:9px 3px;background:transparent}
+  .home-menu{margin-top:19px}
+  .workbook-stage summary strong{font-size:17px}
+  .workbook-list,.workbook-stage>p{padding-left:15px}
+  .workbook-row{grid-template-columns:minmax(0,1fr) auto}
+  .top h1{font-size:18px}
+}
 </style>
 </head>
 <body>
@@ -441,31 +472,34 @@ code{font-family:"JetBrains Mono",ui-monospace,monospace;font-size:.9em;backgrou
     <button id="reset-diagram" type="button">처음부터</button>
   </span>
 </header>
-<main class="workbook home" id="home-page">
-  <section class="home-brief" aria-labelledby="home-heading">
-    <h2 id="home-heading" tabindex="-1">오늘의 네트워크 실습</h2>
+<main class="home" id="home-page">
+  <section class="home-feature" aria-labelledby="home-heading">
     <div id="home-task"></div>
+    <div class="home-topology" id="home-topology" role="img" aria-label="PC A와 PC B를 같은 스위치에 연결">
+      <div class="topology-node"><i class="topology-pc" aria-hidden="true"></i><span>PC A</span></div>
+      <span class="topology-wire" aria-hidden="true"></span>
+      <div class="topology-node"><i class="topology-switch" aria-hidden="true"></i><span>스위치</span></div>
+      <span class="topology-wire" aria-hidden="true"></span>
+      <div class="topology-node"><i class="topology-pc" aria-hidden="true"></i><span>PC B</span></div>
+    </div>
   </section>
-  <div class="home-columns">
-    <section aria-labelledby="home-course-heading">
-      <h2 id="home-course-heading">단계별 실습</h2>
-      <ol id="home-course" class="course-overview"></ol>
-    </section>
-    <section class="home-free" aria-labelledby="home-free-heading">
-      <h2 id="home-free-heading">자유 실습실</h2>
-      <p>장비를 놓고 연결한 뒤 통신을 테스트하세요.</p>
-      <div class="free-launches">
-        <button type="button" data-action="open-free" data-option="empty">빈 작업대 열기</button>
-        <button type="button" data-action="open-free" data-option="office">소규모 사무실 열기</button>
-      </div>
-    </section>
-  </div>
+  <section aria-labelledby="home-menu-heading" class="home-menu">
+    <h2 id="home-menu-heading">실습 메뉴</h2>
+    <div class="home-destinations">
+      <button type="button" data-action="open-course"><strong>실습 문제 풀기</strong><small>단계별 목록에서 풀어 볼 문제를 고르세요.</small><span aria-hidden="true">→</span></button>
+      <button type="button" data-action="open-company"><strong>회사 구성도 둘러보기</strong><small>사무실과 지사의 연결을 따라가 보세요.</small><span aria-hidden="true">→</span></button>
+      <button type="button" data-action="open-free" data-option="empty"><strong>자유 실습실</strong><small>빈 작업대에서 장비를 놓고 연결해 보세요.</small><span aria-hidden="true">→</span></button>
+      <button type="button" data-action="open-course" data-option="linux"><strong>리눅스 명령어</strong><small>가상 터미널에서 파일과 경로를 조회하세요.</small><span aria-hidden="true">→</span></button>
+      <button type="button" data-action="open-course" data-option="packet"><strong>패킷 분석</strong><small>통신을 캡처하고 응답이 오가는지 확인하세요.</small><span aria-hidden="true">→</span></button>
+    </div>
+  </section>
 </main>
 <main class="workbook" id="workbook-page" hidden>
   <h2 id="workbook-heading" tabindex="-1">단계별 실습</h2>
   <div class="workbook-toolbar">
     <p id="workbook-progress"></p>
     <div class="workbook-filters">
+      <label>실습 유형 <select id="workbook-kind"><option value="">전체 실습</option><option value="linux">리눅스 명령어</option><option value="packet">패킷 분석</option></select></label>
       <label>주제 <select id="workbook-topic"><option value="">전체 주제</option></select></label>
       <label><input type="checkbox" id="workbook-ccna"> CCNA 실습만</label>
     </div>
@@ -560,7 +594,7 @@ code{font-family:"JetBrains Mono",ui-monospace,monospace;font-size:.9em;backgrou
     </div>
     <div class="workbench-tools">
       <button id="view-all" type="button" class="small">전체 보기</button>
-      <span class="bench-controls">드래그로 회전 · 스크롤로 확대</span>
+      <span class="bench-controls">드래그하면 회전하고 스크롤하면 확대됩니다.</span>
       <div class="selection-bar" id="selection-bar" hidden></div>
     </div>
   </section>

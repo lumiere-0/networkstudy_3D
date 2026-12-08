@@ -6,7 +6,7 @@
   const {
     parseIpv4, formatIpv4, normalizeMask, isSameNetwork, validateHostAddress,
     recordEvent, findCableAt, linkPeer, isLinkUp, deviceHasLink, plugCable, unplugCable,
-    setStaticIp, setDhcpMode, refreshNetworkState,
+    setStaticIp, setDhcpMode, restartPrinter, refreshNetworkState,
     runHostCommand, browse, createCliSession, cliPrompt, runCliCommand,
     resolveText, createProgress, advanceProgress, quizOptions, answerQuiz, startLabWorld, runSelfChecks,
     diagramViewDetail, setApChannel, setDocumentedPort, channelBusy, poeStatus, formatLogLine, isStpBlocked, traceConnection,
@@ -828,6 +828,7 @@
     freeState.lastResult = null;
     progress = createProgress(world);
     terminalSessions = {};
+    resetTerminalInput();
     browserPages = {};
     uiState.selectedEnd = null;
     uiState.deviceCardId = null;
@@ -844,6 +845,11 @@
     stage?.setBoard(labHeading(currentLab), world.topology.boardLines ?? []);
     stage?.resetView();
     commit();
+  }
+
+  function resetLab() {
+    startLab(baseLab.id, uiState.labMode);
+    showToast('실습을 처음 상태로 되돌렸습니다.');
   }
 
   function commit() {
@@ -939,7 +945,8 @@
     }
     return `<button type="button" class="small${primaryFirst ? ' primary' : ''}" data-action="open-pc" data-device="${device.id}" data-view="ip">IP 설정</button>
       <button type="button" class="small" data-action="open-pc" data-device="${device.id}" data-view="terminal">${LinuxLab.isLinux(world, device.id) ? '터미널 (리눅스)' : '명령 프롬프트'}</button>
-      <button type="button" class="small" data-action="open-pc" data-device="${device.id}" data-view="browser">웹 브라우저</button>`;
+      <button type="button" class="small" data-action="open-pc" data-device="${device.id}" data-view="browser">웹 브라우저</button>
+      ${device.services?.print ? `<button type="button" class="small" data-action="restart-printer" data-device="${device.id}">프린터 재시작</button>` : ''}`;
   }
 
   /* 상단 실습 선택 */
@@ -956,6 +963,29 @@
     const groupHtml = [...groups].map(([group, options]) => `<optgroup label="${escapeHtml(group)}">${options.join('')}</optgroup>`).join('');
     const roadmapOptions = LAB_ROADMAP.map(item => `<option disabled>${item.number}. ${escapeHtml(item.title)} (준비 중)</option>`);
     elements.labSelect.innerHTML = groupHtml + roadmapOptions.join('');
+  }
+
+  function renderWorkbook() {
+    const filter = byId('workbook-topic');
+    const topic = filter.value;
+    const entries = LAB_DEFINITIONS.map(lab => ({ lab, ...workbookDetails(lab) }));
+    const topics = [...new Set(entries.map(entry => entry.topic))];
+    filter.innerHTML = '<option value="">추천 순서 · 전체 주제</option>' + topics.map(name => `<option>${escapeHtml(name)}</option>`).join('');
+    filter.value = topic;
+    const graded = entries.filter(({ lab }) => lab.steps.length);
+    const done = lab => savedProgress.completedLabIds.has(lab.id);
+    const next = graded.find(({ lab }) => !done(lab));
+    const open = (lab, label, style = '') => `<button type="button" class="${style}" data-action="workbook-open" data-option="${escapeHtml(lab.id)}" aria-label="${escapeHtml(label + ' · ' + labHeading(lab))}">${label}</button>`;
+    byId('workbook-progress').innerHTML = `<p>완료 ${graded.filter(({ lab }) => done(lab)).length} / ${graded.length}개</p>${next ? open(next.lab, '추천 실습 시작', 'primary') : ''}`;
+    byId('workbook-list').innerHTML = entries.filter(entry => !topic || entry.topic === topic).map(({ lab, topic, level }) => {
+      const status = !lab.steps.length ? '자유 연습' : done(lab) ? '완료' : '미완료';
+      const review = savedProgress.completedLabIds.has(`${lab.id}#review`) ? ' · 복습 완료' : '';
+      return `<li><article class="workbook-card">
+        <p class="group-label">${escapeHtml(topic)} · ${escapeHtml(level)} <span>${status}${review}</span></p>
+        <h3>${escapeHtml(labHeading(lab))}</h3><p>${escapeHtml(lab.learning ?? lab.goal)}</p>
+        ${open(lab, done(lab) ? '다시 풀기' : '실습 열기')}
+      </article></li>`;
+    }).join('');
   }
 
   /* CCNA 실습 공통 조각: 상황, 명령 안내, 정리 보고서, 시험 범위 */
@@ -1381,6 +1411,7 @@
 
   // 장비, 랜선이 바뀌어 world 를 새로 만든 경우. 사라진 장비를 보던 창과 카드는 닫음
   function replaceWorld(nextWorld) {
+    if (world !== nextWorld) resetTerminalInput();
     world = nextWorld;
     if (uiState.deviceCardId && !world.devices[uiState.deviceCardId]) uiState.deviceCardId = null;
     if (uiState.pcWindow.deviceId && !world.devices[uiState.pcWindow.deviceId]) closePcWindow();
@@ -2102,7 +2133,9 @@
       case 'hint': progress.hintLevel = Math.min(3, progress.hintLevel + 1); commit(); break;
       case 'quiz-answer': handleQuizAnswer(option); break;
       case 'next-lab': startLab(LAB_DEFINITIONS[LAB_DEFINITIONS.indexOf(baseLab) + 1].id); break;
-      case 'reset-lab': startLab(baseLab.id, uiState.labMode); showToast('실습을 처음 상태로 되돌렸습니다.'); break;
+      case 'reset-lab': resetLab(); break;
+      case 'restart-printer': restartPrinter(world, device); commit(); showToast(`프린터 재시작 후 주소 ${world.devices[device].ip.address || '없음'}`, 'ok'); break;
+      case 'workbook-open': setMode('lab'); selectTab('lesson'); startLab(option); elements.labSelect.focus(); break;
       case 'set-mode':
         startLab(baseLab.id, view);
         showToast(view === 'review' ? '복습 모드: 같은 개념에 새 장애가 들어 있습니다. 명령 안내는 힌트 2 에서 보입니다.' : '따라 하기 모드로 바꿨습니다.');
@@ -2348,7 +2381,14 @@
 
   const waitMilliseconds = milliseconds => new Promise(resolve => setTimeout(resolve, milliseconds));
 
+  function resetTerminalInput() {
+    uiState.terminalBusy = false;
+    elements.terminalInput.disabled = false;
+    elements.terminalInput.value = '';
+  }
+
   async function runTerminalCommand(deviceId, commandText) {
+    const commandWorld = world;
     const session = terminalSessionFor(deviceId);
     const trimmed = commandText.trim();
     if (trimmed) {
@@ -2369,7 +2409,10 @@
         session.lines.push(line);
         if (uiState.pcWindow.deviceId === deviceId) renderTerminal();
         const isAnimated = result.animateFrom !== undefined && lineIndex >= result.animateFrom && lineIndex <= result.animateTo;
-        if (!prefersReducedMotion && isAnimated) await waitMilliseconds(result.lines.length > 14 ? 90 : 260);
+        if (!prefersReducedMotion && isAnimated) {
+          await waitMilliseconds(result.lines.length > 14 ? 90 : 260);
+          if (world !== commandWorld) return;
+        }
       }
       uiState.terminalBusy = false;
       elements.terminalInput.disabled = false;
@@ -2399,7 +2442,8 @@
     document.addEventListener('click', handleActionClick);
     bindCaptureEvents();
     elements.labSelect.addEventListener('change', () => startLab(elements.labSelect.value));
-    elements.resetButton.addEventListener('click', () => { startLab(currentLab.id); showToast('실습을 처음 상태로 되돌렸습니다.'); });
+    elements.resetButton.addEventListener('click', resetLab);
+    byId('workbook-topic').addEventListener('change', renderWorkbook);
     elements.viewAllButton.addEventListener('click', () => stage?.resetView());
     elements.closePcWindow.addEventListener('click', closePcWindow);
     elements.viewButtons.forEach(button => button.addEventListener('click', () => switchPcView(button.dataset.pcView)));
@@ -2440,12 +2484,18 @@
   function setMode(mode) {
     const isDiagram = mode === 'diagram';
     byId('diagram-page').hidden = !isDiagram;
-    byId('lab-page').hidden = isDiagram;
+    const isWorkbook = mode === 'workbook';
+    byId('lab-page').hidden = mode !== 'lab';
+    byId('workbook-page').hidden = !isWorkbook;
     byId('diagram-controls').hidden = !isDiagram;
-    byId('lab-controls').hidden = isDiagram;
+    byId('lab-controls').hidden = mode !== 'lab';
+    if (isWorkbook) {
+      renderWorkbook();
+      byId('workbook-heading').focus();
+    }
     document.querySelectorAll('[data-mode]').forEach(button => button.setAttribute('aria-pressed', String(button.dataset.mode === mode)));
     try {
-      history.replaceState(null, '', isDiagram ? '#diagram' : location.pathname + location.search);
+      history.replaceState(null, '', mode === 'lab' ? location.pathname + location.search : `#${mode}`);
     } catch (error) {
       // 샌드박스 iframe 처럼 주소를 못 바꾸는 곳에서는 화면만 바꿈
     }
@@ -2464,6 +2514,7 @@
       }
     }
     if (location.hash.startsWith('#diagram')) setMode('diagram');
+    else if (location.hash === '#workbook') setMode('workbook');
     try {
       runSelfChecks({ classroom: CLASSROOM_TOPOLOGY, staticRouting: STATIC_ROUTING_TOPOLOGY, dhcp: DHCP_TOPOLOGY, dns: DNS_TOPOLOGY });
     } catch (error) {

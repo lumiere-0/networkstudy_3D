@@ -357,6 +357,17 @@ code{font-family:"JetBrains Mono",ui-monospace,monospace;font-size:.9em;backgrou
   .diagram-stage{height:70vh}
 }
 @media(prefers-reduced-motion:reduce){.toast{transition:none}}
+.workbook{max-width:1120px;margin:auto;padding:28px max(2vw,16px) 48px}
+.workbook h2{margin:0 0 12px;font-size:clamp(25px,4vw,36px)}
+.workbook-toolbar,.workbook-progress{display:flex;align-items:center;flex-wrap:wrap;gap:12px;justify-content:space-between}
+.workbook-progress p{margin:0}
+.workbook-toolbar label{display:flex;align-items:center;gap:8px}
+.workbook-toolbar select{min-height:40px;background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:0 8px}
+.workbook-list{list-style:none;padding:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,290px),1fr));gap:12px}
+.workbook-card{height:100%;display:flex;flex-direction:column;align-items:flex-start;padding:16px;background:var(--panel);border:1px solid var(--line);border-radius:12px}
+.workbook-card h3,.workbook-card p{margin:0 0 10px}
+.workbook-card .group-label{display:flex;justify-content:space-between;gap:8px;width:100%}
+.workbook-card button{margin-top:auto}
 </style>
 </head>
 <body>
@@ -364,6 +375,7 @@ code{font-family:"JetBrains Mono",ui-monospace,monospace;font-size:.9em;backgrou
   <h1>3D 네트워크 실습실</h1>
   <nav class="mode-switch" aria-label="화면 전환">
     <button type="button" data-mode="lab" aria-pressed="true">3D 실습</button>
+    <button type="button" data-mode="workbook" aria-pressed="false">실습 문제집</button>
     <button type="button" data-mode="diagram" aria-pressed="false">회사 구성도</button>
   </nav>
   <span class="top-controls" id="lab-controls">
@@ -375,6 +387,14 @@ code{font-family:"JetBrains Mono",ui-monospace,monospace;font-size:.9em;backgrou
     <button id="reset-diagram" type="button">처음부터</button>
   </span>
 </header>
+<main class="workbook" id="workbook-page" hidden>
+  <h2 id="workbook-heading" tabindex="-1">실습 문제집</h2>
+  <div class="workbook-toolbar">
+    <div class="workbook-progress" id="workbook-progress"></div>
+    <label>주제 <select id="workbook-topic"><option value="">추천 순서 · 전체 주제</option></select></label>
+  </div>
+  <ol class="workbook-list" id="workbook-list"></ol>
+</main>
 <main class="layout diagram-layout" id="diagram-page" hidden>
   <section class="stage diagram-stage" aria-label="회사 네트워크 구성도">
     <svg id="diagram-svg" role="group" aria-label="회사 네트워크 구성도. 장비와 연결선을 눌러 설명을 볼 수 있습니다." preserveAspectRatio="xMidYMid meet"></svg>
@@ -484,6 +504,7 @@ code{font-family:"JetBrains Mono",ui-monospace,monospace;font-size:.9em;backgrou
 <script src="freelab.js"></script>
 <script src="capture.js"></script>
 <script src="linux.js"></script>
+<script src="labs-practice.js"></script>
 <script src="diagrams.js"></script>
 <script src="diagram-view.js"></script>
 <script src="app.js"></script>

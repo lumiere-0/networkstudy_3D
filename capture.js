@@ -91,7 +91,7 @@ const PacketLab = (() => {
   function infoOf(packet) {
     if (packet.arp) return packet.arp.opcode === 1 ? `Who has ${packet.arp.targetIp}? Tell ${packet.arp.senderIp}` : `${packet.arp.senderIp} is at ${macText(packet.arp.senderMac)}`;
     if (packet.http) return packet.http.request ? `${packet.http.method} ${packet.http.uri} ${packet.http.version}` : `${packet.http.version} ${packet.http.code} ${packet.http.phrase}  (${packet.http.contentType})`;
-    if (packet.dns) return `Standard query${packet.dns.response ? ' response' : ''} A ${packet.dns.name}`;
+    if (packet.dns) return `Standard query${packet.dns.response ? ' response' : ''} A ${packet.dns.name}${packet.dns.rcode === 3 ? ' NXDOMAIN' : packet.dns.address ? ` → ${packet.dns.address}` : ''}`;
     if (packet.icmp) {
       const { type, identifier, sequence } = packet.icmp;
       if (type === 3) return 'Destination unreachable (Network unreachable)';
@@ -191,7 +191,7 @@ const PacketLab = (() => {
       layers.push({ id: 'udp', title: `User Datagram Protocol, Src Port: ${packet.udp.sourcePort}, Dst Port: ${packet.udp.destinationPort}`, fields: [field('udp.srcport', '출발지 포트', packet.udp.sourcePort), field('udp.dstport', '목적지 포트', packet.udp.destinationPort)] });
     }
     if (packet.dns) {
-      layers.push({ id: 'dns', title: `Domain Name System (${packet.dns.response ? 'response' : 'query'})`, fields: [field('dns.qry.name', '물어본 이름', packet.dns.name), field('dns.flags.response', '응답인가', packet.dns.response ? 1 : 0, packet.dns.response ? 'Message is a response (1)' : 'Message is a query (0)')] });
+      layers.push({ id: 'dns', title: `Domain Name System (${packet.dns.response ? 'response' : 'query'})`, fields: [field('dns.qry.name', '물어본 이름', packet.dns.name), field('dns.flags.response', '응답인가', packet.dns.response ? 1 : 0, packet.dns.response ? 'Message is a response (1)' : 'Message is a query (0)'), ...(packet.dns.response ? [field('dns.flags.rcode', '응답 코드', packet.dns.rcode, packet.dns.rcode === 3 ? 'NXDOMAIN (3)' : 'NOERROR (0)')] : [])] });
     }
     if (packet.http) {
       const http = packet.http;
@@ -215,7 +215,7 @@ const PacketLab = (() => {
     'tcp.flags': 'number', 'tcp.flags.syn': 'number', 'tcp.flags.ack': 'number', 'tcp.flags.reset': 'number', 'tcp.flags.fin': 'number', 'tcp.flags.push': 'number',
     udp: 'proto', 'udp.srcport': 'number', 'udp.dstport': 'number', 'udp.port': 'number',
     http: 'proto', 'http.request': 'proto', 'http.response': 'proto', 'http.request.method': 'string', 'http.request.uri': 'string', 'http.host': 'string', 'http.response.code': 'number',
-    dns: 'proto', 'dns.qry.name': 'string',
+    dns: 'proto', 'dns.qry.name': 'string', 'dns.flags.rcode': 'number',
   };
 
   // 필터 비교에 쓰는 값. 여러 값이 있는 필드(ip.addr 처럼 출발지, 목적지 둘 다)는 배열
@@ -237,7 +237,7 @@ const PacketLab = (() => {
       });
     }
     if (packet.udp) Object.assign(values, { udp: [true], 'udp.srcport': [packet.udp.sourcePort], 'udp.dstport': [packet.udp.destinationPort], 'udp.port': [packet.udp.sourcePort, packet.udp.destinationPort] });
-    if (packet.dns) Object.assign(values, { dns: [true], 'dns.qry.name': [packet.dns.name] });
+    if (packet.dns) Object.assign(values, { dns: [true], 'dns.qry.name': [packet.dns.name], ...(packet.dns.response ? { 'dns.flags.rcode': [packet.dns.rcode] } : {}) });
     if (packet.http) {
       values.http = [true];
       if (packet.http.request) Object.assign(values, { 'http.request': [true], 'http.request.method': [packet.http.method], 'http.request.uri': [packet.http.uri], 'http.host': [packet.http.host] });

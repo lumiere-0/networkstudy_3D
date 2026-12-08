@@ -1217,7 +1217,9 @@
       const badge = item.v11 && item.v20 ? '<span class="badge both">공통</span>' : item.v11 ? '<span class="badge v11">v1.1 에만</span>' : '<span class="badge v20">v2.0 에만</span>';
       return `<tr><td>${escapeHtml(item.topic)} ${badge}</td><td>${escapeHtml(item.v11 ?? '없음')}</td><td>${escapeHtml(item.v20 ?? '없음')}</td></tr>`;
     }).join('');
-    return `<details class="ccna" open><summary>CCNA 200-301 시험 범위 연결</summary>
+    const previous = elements.lessonTab.querySelector(".ccna");
+    const isOpen = previous?.dataset.lab === currentLab.id && previous.open;
+    return `<details class="ccna" data-lab="${escapeHtml(currentLab.id)}"${isOpen ? " open" : ""}><summary>CCNA 200-301 시험 범위 연결</summary>
       ${topics.length ? `<table class="ccna-table"><thead><tr><th>주제</th><th>v1.1</th><th>v2.0</th></tr></thead><tbody>${rows}</tbody></table>` : ''}
       ${baseLab.support ? `<p class="support-note"><b>참고</b>${escapeHtml(baseLab.support)}</p>` : ''}
       <p class="muted small-note">항목 번호는 Cisco 공식 시험 주제 PDF 기준입니다 (${escapeHtml(CCNA_EXAM_INFO.checkedOn)} 확인). ${escapeHtml(CCNA_EXAM_INFO.note)}</p></details>`;
@@ -1301,14 +1303,15 @@
       <p class="group-label">${escapeHtml(stageFor(baseLab)?.title ?? baseLab.group)}${currentLab.isReview ? ' / 복습 모드' : ''}</p>
       <h2>${escapeHtml(labHeading(currentLab))}</h2>
       <p class="goal"><strong>목표</strong> ${escapeHtml(currentLab.goal)}</p>
-      ${currentLab.number === 1 ? '' : situationHtml()}${ccnaHtml()}
+      ${currentLab.number === 1 ? '' : situationHtml()}
       <details class="terms" open><summary>처음 보는 용어</summary><dl>${terms}</dl></details>
       <h3>지금 장비 상태</h3>
       <ul class="status-list">${hostStatus}</ul>
       <h3>체크리스트 (${Math.min(progress.stepIndex, steps.length)}/${steps.length})</h3>
       <ol class="steps">${stepItems}</ol>
       ${complete ? `<div class="summary"><strong>정리</strong><p>${currentLab.summary}</p>${reportHtml()}</div>` : ''}
-      <div class="panel-actions"><button type="button" data-action="reset-lab">이 실습 처음부터</button></div>`;
+      <div class="panel-actions"><button type="button" data-action="reset-lab">이 실습 처음부터</button></div>
+      ${ccnaHtml()}`;
   }
 
   /* 장비 목록 탭 */

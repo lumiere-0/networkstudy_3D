@@ -2824,6 +2824,11 @@
   }
 
   function initialize() {
+    byId('home-link').addEventListener('click', event => {
+      if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey || event.button !== 0) return;
+      event.preventDefault();
+      setMode('home');
+    });
     document.querySelectorAll('[data-mode]').forEach(button => button.addEventListener('click', () => {
       if (button.dataset.mode === 'lab') resumeLab();
       else if (button.dataset.mode === 'workbook') openCourse();

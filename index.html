@@ -414,9 +414,14 @@ code{font-family:"JetBrains Mono",ui-monospace,monospace;font-size:.9em;backgrou
 .workbook-meta{display:flex;gap:4px 12px;flex-wrap:wrap;margin-top:3px}
 .ccna-tag{color:var(--accent);font-weight:700}
 .next-lab-name{display:block;font-size:13px}
-#lab-page{color-scheme:light;grid-template-areas:"stage task" "stage panel";grid-template-rows:auto minmax(0,1fr);height:calc(100dvh - var(--header-height,61px));background:var(--panel)}
+#lab-page{color-scheme:light;grid-template-areas:"stage divider task" "stage divider panel";grid-template-columns:minmax(0,1fr) 12px clamp(300px,var(--lab-panel-width,420px),calc(100% - 332px));grid-template-rows:auto minmax(0,1fr);height:calc(100dvh - var(--header-height,61px));background:var(--panel)}
 #lab-page .action-card{grid-area:task;position:static;width:auto;max-height:38vh;border-radius:0;border-width:0 0 1px 1px;box-shadow:none}
 #lab-page .lab-panel{grid-area:panel;overflow:hidden}
+.lab-divider{grid-area:divider;display:grid;place-items:center;background:var(--panel-soft);border-inline:1px solid var(--line);cursor:col-resize;touch-action:none;user-select:none}
+.lab-divider::after{content:"";width:4px;height:38px;border-radius:3px;background:var(--muted)}
+.lab-divider:hover,.lab-divider:focus-visible,#lab-page.is-resizing .lab-divider{background:var(--accent-soft)}
+#lab-page.is-resizing{cursor:col-resize;user-select:none}
+#lab-page.is-resizing #scene{pointer-events:none}
 .workbench{grid-area:stage;display:grid;grid-template-rows:minmax(0,1fr) auto;min-height:0;background:var(--panel-soft)}
 #scene{background:#aeb9bd}
 .workbench-tools{display:flex;align-items:center;flex-wrap:wrap;gap:8px 12px;background:var(--panel);border-top:1px solid var(--line);padding:8px 12px;min-height:54px}
@@ -434,7 +439,8 @@ code{font-family:"JetBrains Mono",ui-monospace,monospace;font-size:.9em;backgrou
 #lab-page .action-card>.hint-row{display:inline-flex;vertical-align:middle}
 #lab-page .dot.on{box-shadow:none}
 @media(max-width:900px){
-  #lab-page{grid-template-areas:"task" "stage" "panel";grid-template-rows:auto auto auto;height:auto}
+  #lab-page{grid-template-areas:"task" "stage" "panel";grid-template-columns:minmax(0,1fr);grid-template-rows:auto auto auto;height:auto}
+  .lab-divider{display:none}
   #lab-page .action-card{max-height:none;border-left:0}
   #lab-page #stage{height:clamp(350px,55vh,530px)}
   #lab-page .lab-panel{overflow:visible}
@@ -598,7 +604,8 @@ code{font-family:"JetBrains Mono",ui-monospace,monospace;font-size:.9em;backgrou
       <div class="selection-bar" id="selection-bar" hidden></div>
     </div>
   </section>
-  <aside class="panel lab-panel">
+  <div class="lab-divider" id="lab-divider" role="separator" tabindex="0" aria-label="실습 안내 너비" aria-orientation="vertical" aria-controls="action-card lab-side-panel" title="좌우로 드래그하여 너비 조절, 두 번 클릭하여 기본 너비로 복원"></div>
+  <aside class="panel lab-panel" id="lab-side-panel">
     <div class="device-card" id="device-card" hidden></div>
     <nav class="tabs" role="tablist">
       <button type="button" role="tab" data-tab="lesson" aria-selected="true">실습 안내</button>

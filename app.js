@@ -17,6 +17,7 @@
   const STORAGE_KEY = 'netlab3d.progress.v1';
   const SESSION_KEY = 'netlab3d.session.v1';
   const THEME_KEY = 'netlab3d.theme';
+  const LAB_PANEL_WIDTH_KEY = 'netlab3d.lab-panel-width';
   const prefersReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   const isHostKind = kind => kind === 'pc' || kind === 'server';
   const isGearKind = kind => kind === 'switch' || kind === 'router';
@@ -682,7 +683,7 @@
     window.addEventListener('keydown', event => {
       const action = WALK_KEYS[event.code];
       if (!action || event.ctrlKey || event.metaKey || event.altKey) return;
-      if (event.target.closest?.('input, textarea, select, [contenteditable="true"]')) return;
+      if (event.target.closest?.('input, textarea, select, [contenteditable="true"], [role="separator"]')) return;
       // 회사 구성도 화면처럼 3D 무대가 숨어 있으면 키를 가로채지 않음
       if (!container.offsetParent) return;
       event.preventDefault();
@@ -2645,7 +2646,66 @@
 
   let stage = null;
 
+  function bindLabDivider() {
+    const page = byId('lab-page');
+    const divider = byId('lab-divider');
+    const panel = byId('lab-side-panel');
+    const minimumWidth = 300;
+    const defaultWidth = 420;
+    const maximumWidth = () => Math.max(minimumWidth, page.clientWidth - 332);
+    const panelWidth = () => Math.round(panel.getBoundingClientRect().width);
+    let drag = null;
+
+    function updateRange() {
+      if (!divider.offsetWidth) return;
+      divider.setAttribute('aria-valuemin', minimumWidth);
+      divider.setAttribute('aria-valuemax', maximumWidth());
+      divider.setAttribute('aria-valuenow', panelWidth());
+    }
+
+    function resize(width) {
+      page.style.setProperty('--lab-panel-width', `${Math.min(maximumWidth(), Math.max(minimumWidth, width))}px`);
+      updateRange();
+    }
+
+    function saveWidth() {
+      try { browserStorage()?.setItem(LAB_PANEL_WIDTH_KEY, String(panelWidth())); } catch (error) { /* private storage */ }
+    }
+
+    try {
+      const savedWidth = Number(browserStorage()?.getItem(LAB_PANEL_WIDTH_KEY));
+      if (Number.isFinite(savedWidth) && savedWidth >= minimumWidth) page.style.setProperty('--lab-panel-width', `${savedWidth}px`);
+    } catch (error) { /* private storage */ }
+    new ResizeObserver(updateRange).observe(panel);
+
+    divider.addEventListener('pointerdown', event => {
+      if (event.button !== 0 || drag) return;
+      drag = { pointerId: event.pointerId, x: event.clientX, width: panelWidth() };
+      divider.setPointerCapture(event.pointerId);
+      page.classList.add('is-resizing');
+    });
+    divider.addEventListener('pointermove', event => {
+      if (drag?.pointerId === event.pointerId) resize(drag.width + drag.x - event.clientX);
+    });
+    divider.addEventListener('lostpointercapture', event => {
+      if (drag?.pointerId !== event.pointerId) return;
+      drag = null;
+      page.classList.remove('is-resizing');
+      if (divider.offsetWidth) saveWidth();
+    });
+    divider.addEventListener('keydown', event => {
+      const amount = event.shiftKey ? 48 : 16;
+      const targets = { ArrowLeft: panelWidth() + amount, ArrowRight: panelWidth() - amount, Home: minimumWidth, End: maximumWidth() };
+      if (!Object.hasOwn(targets, event.key)) return;
+      event.preventDefault();
+      resize(targets[event.key]);
+      saveWidth();
+    });
+    divider.addEventListener('dblclick', () => { resize(defaultWidth); saveWidth(); });
+  }
+
   function bindEvents() {
+    bindLabDivider();
     document.addEventListener('click', handleActionClick);
     bindCaptureEvents();
     elements.labSelect.addEventListener('change', () => startLab(elements.labSelect.value));

@@ -368,17 +368,71 @@ code{font-family:"JetBrains Mono",ui-monospace,monospace;font-size:.9em;backgrou
 .workbook-card h3,.workbook-card p{margin:0 0 10px}
 .workbook-card .group-label{display:flex;justify-content:space-between;gap:8px;width:100%}
 .workbook-card button{margin-top:auto}
+/* Home and course use the selected theme. The workbench has fixed task lighting. */
+:root{--bg:light-dark(#edf1f3,#11191d);--panel:light-dark(#fff,#1b252a);--panel-soft:light-dark(#f5f7f8,#202e34);--ink:light-dark(#202d34,#e9eff1);--muted:light-dark(#505f67,#acbec6);--line:light-dark(#d2dade,#36464f);--accent:light-dark(#075d68,#74cbd1);--accent-soft:light-dark(#e2f0f1,#1e3b40)}
+.theme-control select{font-size:14px;min-height:36px}
+.home{padding-top:34px}
+.home-brief{background:var(--panel);border:1px solid var(--line);border-left:5px solid var(--accent);padding:clamp(18px,4vw,34px);margin-bottom:24px}
+.home-brief h2{font-size:clamp(26px,4vw,38px);margin:0 0 12px}
+.home-brief p{margin:0 0 16px;max-width:60ch}
+.home-task-action{display:flex;align-items:center;flex-wrap:wrap;gap:10px 16px}
+.home-task-action span{color:var(--muted)}
+.home-columns{display:grid;grid-template-columns:minmax(0,2fr) minmax(220px,1fr);gap:24px;align-items:start}
+.home-columns h2{font-size:23px}
+.course-overview{list-style:none;padding:0;margin:0;border-top:1px solid var(--line)}
+.course-overview li{border-bottom:1px solid var(--line)}
+.course-overview button{display:grid;grid-template-columns:32px 1fr;align-items:center;gap:10px;width:100%;text-align:left;padding:12px 10px;border:0;border-radius:0}
+.course-overview button:hover{background:var(--accent-soft)}
+.course-overview small{display:block;color:var(--muted);font-size:14px}
+.course-overview strong:first-child{color:var(--accent);font:700 16px ui-monospace,monospace}
+.home-free{background:var(--panel);border:1px solid var(--line);padding:18px}
+.home-free p{margin:0 0 14px;color:var(--muted)}
+.free-launches,.workbook-filters{display:flex;gap:8px 16px;flex-wrap:wrap}
+.workbook-stage{margin:24px 0;scroll-margin-top:16px}
+.workbook-stage h3{font-size:22px;margin:0}
+.workbook-stage>p{margin:4px 0;color:var(--muted)}
+.workbook-card h4{font-size:17px;margin:0 0 8px}
+.ccna-tag{color:var(--accent);font-weight:700}
+#lab-page{color-scheme:light;grid-template-areas:"stage task" "stage panel";grid-template-rows:auto minmax(0,1fr);height:calc(100dvh - var(--header-height,61px));background:var(--panel)}
+#lab-page .action-card{grid-area:task;position:static;width:auto;max-height:38vh;border-radius:0;border-width:0 0 1px 1px;box-shadow:none}
+#lab-page .lab-panel{grid-area:panel;overflow:hidden}
+.workbench{grid-area:stage;display:grid;grid-template-rows:minmax(0,1fr) auto;min-height:0;background:var(--panel-soft)}
+#scene{background:#aeb9bd}
+.workbench-tools{display:flex;align-items:center;flex-wrap:wrap;gap:8px 12px;background:var(--panel);border-top:1px solid var(--line);padding:8px 12px;min-height:54px}
+.bench-controls{font-size:13px;color:var(--muted)}
+#lab-page .selection-bar{position:static;transform:none;background:var(--accent-soft);color:var(--ink);box-shadow:none;border:1px solid var(--line);border-radius:6px;padding:3px 8px;font-size:13px;max-width:100%}
+#lab-page .selection-bar button{background:var(--panel);border-radius:5px}
+#lab-page .device-card{position:static;width:auto;max-height:31vh;border-width:0 0 1px;border-radius:0;box-shadow:none;flex:none}
+.quick-ports{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:6px}
+.quick-ports li{display:block;padding:4px 6px;background:var(--panel-soft);border:1px solid var(--line);border-radius:5px}
+.quick-ports small{display:block;color:var(--muted)}
+.quick-ports .dot{margin-right:5px}
+.device-details{margin-top:8px;color:var(--muted)}
+.device-details summary{cursor:pointer}
+#lab-page .action-card>.small{margin:0 6px 5px 0}
+#lab-page .action-card>.hint-row{display:inline-flex;vertical-align:middle}
+#lab-page .dot.on{box-shadow:none}
+@media(max-width:900px){
+  #lab-page{grid-template-areas:"task" "stage" "panel";grid-template-rows:auto auto auto;height:auto}
+  #lab-page .action-card{max-height:none;border-left:0}
+  #lab-page #stage{height:clamp(350px,55vh,530px)}
+  #lab-page .lab-panel{overflow:visible}
+  #lab-page .device-card{max-height:none}
+}
+@media(max-width:560px){.home-columns{grid-template-columns:1fr}.top h1{font-size:18px}}
 </style>
 </head>
 <body>
 <header class="top">
   <h1>3D 네트워크 실습실</h1>
   <nav class="mode-switch" aria-label="화면 전환">
-    <button type="button" data-mode="lab" aria-pressed="true">3D 실습</button>
-    <button type="button" data-mode="workbook" aria-pressed="false">실습 문제집</button>
+    <button type="button" data-mode="home" aria-pressed="true">홈</button>
+    <button type="button" data-mode="lab" aria-pressed="false">3D 실습</button>
+    <button type="button" data-mode="workbook" aria-pressed="false">단계별 실습</button>
     <button type="button" data-mode="diagram" aria-pressed="false">회사 구성도</button>
   </nav>
-  <span class="top-controls" id="lab-controls">
+  <label class="theme-control" id="theme-control">화면 테마 <select id="theme-select"><option value="light">라이트 모드</option><option value="dark">다크 모드</option></select></label>
+  <span class="top-controls" id="lab-controls" hidden>
     <label>실습 <select id="lab-select" aria-label="실습 선택"></select></label>
     <button id="reset-lab" type="button">이 실습 처음부터</button>
   </span>
@@ -387,13 +441,36 @@ code{font-family:"JetBrains Mono",ui-monospace,monospace;font-size:.9em;backgrou
     <button id="reset-diagram" type="button">처음부터</button>
   </span>
 </header>
-<main class="workbook" id="workbook-page" hidden>
-  <h2 id="workbook-heading" tabindex="-1">실습 문제집</h2>
-  <div class="workbook-toolbar">
-    <div class="workbook-progress" id="workbook-progress"></div>
-    <label>주제 <select id="workbook-topic"><option value="">추천 순서 · 전체 주제</option></select></label>
+<main class="workbook home" id="home-page">
+  <section class="home-brief" aria-labelledby="home-heading">
+    <h2 id="home-heading" tabindex="-1">오늘의 네트워크 실습</h2>
+    <div id="home-task"></div>
+  </section>
+  <div class="home-columns">
+    <section aria-labelledby="home-course-heading">
+      <h2 id="home-course-heading">단계별 실습</h2>
+      <ol id="home-course" class="course-overview"></ol>
+    </section>
+    <section class="home-free" aria-labelledby="home-free-heading">
+      <h2 id="home-free-heading">자유 실습실</h2>
+      <p>장비를 놓고 연결한 뒤 통신을 테스트하세요.</p>
+      <div class="free-launches">
+        <button type="button" data-action="open-free" data-option="empty">빈 작업대 열기</button>
+        <button type="button" data-action="open-free" data-option="office">소규모 사무실 열기</button>
+      </div>
+    </section>
   </div>
-  <ol class="workbook-list" id="workbook-list"></ol>
+</main>
+<main class="workbook" id="workbook-page" hidden>
+  <h2 id="workbook-heading" tabindex="-1">단계별 실습</h2>
+  <div class="workbook-toolbar">
+    <p id="workbook-progress"></p>
+    <div class="workbook-filters">
+      <label>주제 <select id="workbook-topic"><option value="">전체 주제</option></select></label>
+      <label><input type="checkbox" id="workbook-ccna"> CCNA 실습만</label>
+    </div>
+  </div>
+  <div id="workbook-list"></div>
 </main>
 <main class="layout diagram-layout" id="diagram-page" hidden>
   <section class="stage diagram-stage" aria-label="회사 네트워크 구성도">
@@ -418,14 +495,11 @@ code{font-family:"JetBrains Mono",ui-monospace,monospace;font-size:.9em;backgrou
     <div class="tab-body" id="diagram-checklist" role="tabpanel" hidden></div>
   </aside>
 </main>
-<main class="layout" id="lab-page">
-  <section class="stage" id="stage" aria-label="3D 실습 책상">
+<main class="layout" id="lab-page" hidden>
+  <div class="action-card" id="action-card" aria-live="polite"></div>
+  <section class="workbench" aria-label="3D 실습 책상">
+    <div class="stage" id="stage">
     <div id="scene"></div>
-    <div class="action-card" id="action-card" aria-live="polite"></div>
-    <div class="stage-tools"><button id="view-all" type="button" class="small">전체 보기</button></div>
-    <p class="walk-hint">걷기: ↑↓ 앞뒤, ←→ 돌기, A/D 옆걸음<br>Q/E 낮게/높게, R/F 위/아래 보기</p>
-    <div class="device-card" id="device-card" hidden></div>
-    <div class="selection-bar" id="selection-bar" hidden></div>
     <div class="toast" id="toast" role="status"></div>
     <section class="capture-window" id="capture-window" role="dialog" aria-labelledby="capture-window-title" hidden>
       <header><strong id="capture-window-title">패킷 캡처</strong><button type="button" class="small close" data-action="capture-close" aria-label="캡처 창 닫기">닫기</button></header>
@@ -483,8 +557,15 @@ code{font-family:"JetBrains Mono",ui-monospace,monospace;font-size:.9em;backgrou
         </div>
       </div>
     </section>
+    </div>
+    <div class="workbench-tools">
+      <button id="view-all" type="button" class="small">전체 보기</button>
+      <span class="bench-controls">드래그로 회전 · 스크롤로 확대</span>
+      <div class="selection-bar" id="selection-bar" hidden></div>
+    </div>
   </section>
-  <aside class="panel">
+  <aside class="panel lab-panel">
+    <div class="device-card" id="device-card" hidden></div>
     <nav class="tabs" role="tablist">
       <button type="button" role="tab" data-tab="lesson" aria-selected="true">실습 안내</button>
       <button type="button" role="tab" data-tab="devices" aria-selected="false">장비 목록</button>
@@ -507,6 +588,7 @@ code{font-family:"JetBrains Mono",ui-monospace,monospace;font-size:.9em;backgrou
 <script src="labs-practice.js"></script>
 <script src="diagrams.js"></script>
 <script src="diagram-view.js"></script>
+<script src="curriculum.js"></script>
 <script src="app.js"></script>
 </body>
 </html>

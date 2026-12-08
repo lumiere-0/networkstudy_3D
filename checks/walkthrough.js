@@ -56,6 +56,8 @@ runLab('lab1-cabling', h => {
   h.plug('cable1', 0, 'pcA', 'eth0'); h.plug('cable1', 1, 'sw1', 'Fa0/3');
   h.plug('cable2', 0, 'pcB', 'eth0'); h.plug('cable2', 1, 'sw1', 'Fa0/7');
   h.inspect('sw1');
+  h.expectStep('first-ping');
+  h.cmd('pcA', 'ping 192.168.10.20');
 });
 
 runLab('lab2-ip-ping', h => {

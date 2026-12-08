@@ -235,7 +235,8 @@ const LAB_DEFINITIONS = [
     id: 'lab1-cabling',
     number: 1,
     title: '랜선 연결하기',
-    goal: 'PC 두 대를 각각 스위치에 연결하고, 포트 LED 로 링크(Link)가 올라왔는지 확인합니다.',
+    situation: '새로 온 직원 PC를 스위치에 연결하고 통신을 확인해주세요.',
+    goal: '새 직원의 PC와 검증용 PC를 연결하고, 링크 LED와 Ping 응답으로 통신을 확인합니다.',
     terms: [
       { term: '포트', english: 'Port', meaning: '장비에 랜선을 꽂는 자리입니다.' },
       { term: '랜선', english: 'LAN Cable, UTP', meaning: '장비와 장비를 연결하는 케이블입니다. 양쪽 끝의 플러그를 커넥터(RJ-45)라고 부릅니다.' },
@@ -243,7 +244,10 @@ const LAB_DEFINITIONS = [
       { term: '스위치', english: 'Switch', meaning: '여러 장비를 하나의 네트워크로 묶어 주는 장비입니다.' },
     ],
     topology: CLASSROOM_TOPOLOGY,
-    setup() {},
+    setup(api) {
+      api.setIp('pcA', '192.168.10.10', '255.255.255.0');
+      api.setIp('pcB', '192.168.10.20', '255.255.255.0');
+    },
     steps: [
       {
         id: 'plug-pc-a',
@@ -283,9 +287,18 @@ const LAB_DEFINITIONS = [
         explanation:
           'LED 가 켜진 포트는 반대편 장비와 전기 신호가 오가는 상태입니다. 랜선 한쪽을 뽑으면 양쪽 LED 가 동시에 꺼집니다. 직접 뽑았다가 다시 꽂아 보세요.',
       },
+      {
+        id: 'first-ping',
+        instruction: 'PC A의 명령 프롬프트에서 <code>ping 192.168.10.20</code>을 실행하세요.',
+        shortcut: { deviceId: 'pcA', label: 'PC A 명령 프롬프트 열기' },
+        check: context => pingSucceededSinceStep(context, 'pcA', '192.168.10.20'),
+        hints: ['위 버튼이나 장비 목록에서 PC A의 명령 프롬프트를 여세요.', 'IP는 미리 들어 있습니다. ping 192.168.10.20을 입력하고 PC B의 응답 줄을 확인하세요.'],
+        answer: 'PC A에서 ping 192.168.10.20을 실행해 응답을 받습니다.',
+        explanation: '링크 LED로 물리 연결을 확인했고, Ping 응답으로 두 PC가 실제로 통신하는지 확인했습니다.',
+      },
     ],
     summary:
-      '링크 LED 가 켜졌다는 것은 1계층, 즉 물리 계층(Physical Layer)에서 신호가 오간다는 뜻일 뿐입니다. PC 끼리 실제로 데이터를 주고받으려면 두 PC 가 같은 네트워크의 IP 주소를 가지고 있어야 하고, 그 사실은 LED 로는 알 수 없습니다. 그래서 다음 실습에서 IP 를 설정하고 <code>ping</code> 으로 상대가 실제로 응답하는지 확인합니다.',
+      '링크 LED 가 켜졌다는 것은 1계층, 즉 물리 계층(Physical Layer)에서 신호가 오간다는 뜻일 뿐입니다. PC 끼리 실제로 데이터를 주고받으려면 두 PC 가 같은 네트워크의 IP 주소를 가지고 있어야 하고, 그 사실은 LED 로는 알 수 없습니다. 이번에는 미리 설정된 IP로 확인했습니다. 다음 실습에서는 직접 IP를 설정합니다.',
   },
   {
     id: 'lab2-ip-ping',

@@ -6,10 +6,15 @@ const vm = require('node:vm');
 
 const folder = process.argv[2] ?? '..';
 const sandbox = vm.createContext({ console });
-for (const file of ['labs.js', 'labs-ccna.js', 'engine.js', 'freelab.js', 'capture.js', 'linux.js', 'labs-practice.js']) {
+for (const file of ['labs.js', 'labs-ccna.js', 'engine.js', 'freelab.js', 'capture.js', 'linux.js', 'labs-practice.js', 'curriculum.js']) {
   vm.runInContext(fs.readFileSync(path.join(folder, file), 'utf8'), sandbox, { filename: file });
 }
-const { E, F, P, L, labs } = vm.runInContext('({ E: NetEngine, F: FreeLab, P: PacketLab, L: LinuxLab, labs: LAB_DEFINITIONS })', sandbox);
+const { E, F, P, L, labs, course } = vm.runInContext('({ E: NetEngine, F: FreeLab, P: PacketLab, L: LinuxLab, labs: LAB_DEFINITIONS, course: courseGroups(LAB_DEFINITIONS) })', sandbox);
+const orderedIds = course.flatMap(section => section.labs.map(lab => lab.id));
+assert.equal(orderedIds[0], 'lab1-cabling');
+assert.equal(orderedIds[1], 'lab2-ip-ping');
+assert.equal(new Set(orderedIds).size, orderedIds.length);
+assert.equal(JSON.stringify([...orderedIds].sort()), JSON.stringify(labs.filter(lab => lab.steps.length).map(lab => lab.id).sort()));
 
 function practice(number) {
   const lab = labs.find(item => item.number === number);

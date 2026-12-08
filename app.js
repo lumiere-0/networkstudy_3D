@@ -1135,14 +1135,16 @@
 
   function renderHome() {
     const { lab, step, index, total, resume, review } = homeSelection();
-    const stageLine = resume ? (step ? `현재 단계 ${index + 1}/${total}` : '저장된 작업대') : '난이도 기초';
+    const stageLine = resume ? (step ? `진행 중 (${index + 1}/${total}단계)` : '저장된 작업대') : '난이도 기초';
     const task = step ? step.instruction : resume ? '마지막 작업대의 장비와 배선을 엽니다.' : '두 PC를 스위치에 연결하고, 링크 LED를 확인한 뒤 Ping을 보내세요.';
     byId('home-topology').hidden = resume;
     byId('home-task').innerHTML = `
-      <p class="home-eyebrow">${resume ? '이어서 하기' : '첫 실습'}</p>
-      <h2 id="home-heading" tabindex="-1">${escapeHtml(displayTitle(lab))}${review ? ' 복습' : ''}</h2>
-      <p class="home-step">${stageLine}</p><p>${task}</p>
-      <button type="button" class="primary" data-action="${resume ? 'resume-lab' : 'workbook-open'}" data-option="${escapeHtml(lab.id)}">${resume ? '저장된 상태에서 이어하기' : '랜선 연결 실습 시작'}</button>`;
+      <div class="home-task-copy">
+        ${resume ? '' : '<p class="home-eyebrow">첫 실습</p>'}
+        <h2 id="home-heading" tabindex="-1">${escapeHtml(displayTitle(lab))}${review ? ' 복습' : ''}</h2>
+        <p class="home-step">${stageLine}</p><p class="home-task-description">${task}</p>
+      </div>
+      <button type="button" class="${resume ? 'home-resume-action' : 'primary'}" data-action="${resume ? 'resume-lab' : 'workbook-open'}" data-option="${escapeHtml(lab.id)}">${resume ? '이어서 하기' : '랜선 연결 실습 시작'}</button>`;
   }
 
   function renderWorkbook() {

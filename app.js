@@ -2720,8 +2720,46 @@
     if (restoreFocus) toggle.focus();
   }
 
+  function bindLabNoteResize(panel) {
+    const handle = byId('lab-note-resize');
+    let drag = null;
+
+    function resize(width, height) {
+      const stage = panel.parentElement;
+      const maxWidth = stage.clientWidth - 24;
+      const maxHeight = stage.clientHeight - 76;
+      panel.style.setProperty('--note-width', `${Math.min(maxWidth, Math.max(220, width))}px`);
+      panel.style.setProperty('--note-height', `${Math.min(maxHeight, Math.max(155, height))}px`);
+    }
+
+    handle.addEventListener('pointerdown', event => {
+      if (event.button !== 0 || drag) return;
+      const { width, height } = panel.getBoundingClientRect();
+      drag = { id: event.pointerId, x: event.clientX, y: event.clientY, width, height };
+      handle.setPointerCapture(event.pointerId);
+    });
+    handle.addEventListener('pointermove', event => {
+      if (drag?.id === event.pointerId) resize(drag.width + event.clientX - drag.x, drag.height + drag.y - event.clientY);
+    });
+    handle.addEventListener('lostpointercapture', event => {
+      if (drag?.id === event.pointerId) drag = null;
+    });
+    handle.addEventListener('keydown', event => {
+      const { width, height } = panel.getBoundingClientRect();
+      const size = {
+        ArrowLeft: [width - 16, height], ArrowRight: [width + 16, height],
+        ArrowUp: [width, height + 16], ArrowDown: [width, height - 16],
+      };
+      if (!Object.hasOwn(size, event.key)) return;
+      event.preventDefault();
+      event.stopPropagation();
+      resize(...size[event.key]);
+    });
+  }
+
   function bindLabNote() {
     const panel = byId('lab-note');
+    bindLabNoteResize(panel);
     const toggle = byId('lab-note-toggle');
     const input = byId('lab-note-input');
     const status = byId('lab-note-status');

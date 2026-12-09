@@ -5,7 +5,7 @@
 {
   const {
     parseIpv4, formatIpv4, normalizeMask, isSameNetwork, validateHostAddress,
-    recordEvent, findCableAt, linkPeer, isLinkUp, deviceHasLink, plugCable, unplugCable,
+    recordEvent, findCableAt, linkPeer, isLinkUp, isPortShutdown, deviceHasLink, plugCable, unplugCable,
     setStaticIp, setDhcpMode, restartPrinter, refreshNetworkState,
     runHostCommand, browse, createCliSession, cliPrompt, runCliCommand,
     resolveText, createProgress, advanceProgress, quizOptions, answerQuiz, startLabWorld, runSelfChecks,
@@ -293,7 +293,7 @@
         portLabel.context.textAlign = 'center';
         portLabel.context.fillText(device.ports[0].name, 128, 47);
         const plate = new THREE.Mesh(new THREE.PlaneGeometry(0.098, 0.025), new THREE.MeshBasicMaterial({ map: portLabel.texture, transparent: true }));
-        plate.position.set(towerX - 0.02, 0.076, 0.213);
+        plate.position.set(towerX - 0.02, 0.153, 0.234);
         group.add(plate);
       }
 
@@ -306,7 +306,7 @@
       const anchor = portAnchors.get(`${device.id}|${device.ports[0].name}`);
       const portPosition = anchor ? anchor.getWorldPosition(new THREE.Vector3()) : new THREE.Vector3(positionX + towerX, DESK_TOP_HEIGHT + 0.11, positionZ + 0.233);
       // 포트가 있는 본체 앞면을 화면 가운데 두고, 모니터 화면도 함께 보이게 비스듬히 바라봄
-      const focusTarget = new THREE.Vector3(portPosition.x * 0.75 + positionX * 0.25, DESK_TOP_HEIGHT + 0.18, portPosition.z - 0.05);
+      const focusTarget = new THREE.Vector3(portPosition.x * 0.9 + positionX * 0.1, DESK_TOP_HEIGHT + 0.2, portPosition.z - 0.05);
       const sideOffset = -device.towerSide * 0.35;
       focusViews.set(device.id, { target: focusTarget, position: focusTarget.clone().add(new THREE.Vector3(sideOffset, 0.34, 1.05)) });
     }
@@ -372,7 +372,7 @@
       faceContext.font = `700 28px ${SCENE_FONT}`;
       faceContext.fillText(device.hostName, 34, 44);
       faceContext.font = `400 18px ${SCENE_FONT}`;
-      faceContext.fillText(model.subtitle, 34, 74);
+      faceContext.fillText(device.patchPairs ? 'PASSIVE PATCH PANEL' : model.subtitle, 34, 74);
       faceContext.font = '700 20px "JetBrains Mono", monospace';
       faceContext.textAlign = 'center';
       wiredPorts.forEach((port, index) => {
@@ -547,7 +547,7 @@
       context.fill();
       context.fillStyle = '#ffffff';
       context.font = `500 22px ${SCENE_FONT}`;
-      context.fillText(linkUp ? '네트워크 케이블 연결됨' : '네트워크 케이블이 분리됨', 58, 299);
+      context.fillText(linkUp ? '네트워크 링크 켜짐' : '네트워크 링크 꺼짐', 58, 299);
       texture.needsUpdate = true;
     }
 
@@ -1058,7 +1058,7 @@
       const peerText = `${world.devices[peer.deviceId].name} ${peer.portName}`;
       return isLinkUp(world, deviceId, portName)
         ? { linkUp: true, text: `링크 켜짐, ${peerText} 와 연결` }
-        : { linkUp: false, text: `${peerText} 와 선은 이어졌지만 포트가 꺼져(shutdown) 있어 링크 꺼짐` };
+        : { linkUp: false, text: `링크 꺼짐, ${peerText} 와 배선 연결됨. ${isPortShutdown(world, deviceId, portName) || isPortShutdown(world, peer.deviceId, peer.portName) ? '포트 관리 상태를 확인하세요.' : '경로의 배선, 전원, 포트 속도를 확인하세요.'}` };
     }
     const found = findCableAt(world, deviceId, portName);
     if (found) return { linkUp: false, text: `${found.cable.name} 꽂힘, 반대쪽 끝이 다른 장비에 꽂혀 있지 않아 링크 꺼짐` };
@@ -1067,6 +1067,7 @@
 
   // 스위치 포트는 VLAN, 트렁크 여부, 라우터 포트는 IP 를 짧게 보여 줌
   function portSettingText(device, portName) {
+    if (device.patchPairs) return `패시브 연결 → ${device.patchPairs[portName]}`;
     if (device.kind === 'switch') {
       const config = device.switchConfig.ports[portName];
       const modeText = config.mode === 'trunk' ? '트렁크' : `VLAN ${config.accessVlan}`;
@@ -1096,7 +1097,7 @@
   }
 
   function deviceButtons(device, primaryFirst) {
-    if (device.kind === 'ap') return '';
+    if (device.kind === 'ap' || device.patchPairs) return '';
     if (isGearKind(device.kind)) {
       return `<button type="button" class="small${primaryFirst ? ' primary' : ''}" data-action="open-pc" data-device="${device.id}" data-view="terminal">콘솔 열기 (CLI)</button>`;
     }
@@ -2146,7 +2147,7 @@
     }
     const cable = world.cables[selected.cableId];
     elements.selectionBar.hidden = false;
-    elements.selectionBar.innerHTML = `<span><span class="swatch" style="background:${escapeHtml(cable.color)}"></span>${escapeHtml(cable.name)} 끝 ${selected.endIndex + 1} 을(를) 들고 있습니다. 꽂을 포트를 클릭하세요.</span>
+    elements.selectionBar.innerHTML = `<span><span class="swatch" style="background:${escapeHtml(cable.color)}"></span>${escapeHtml(cable.name)} 끝 ${selected.endIndex + 1} 선택. 반대쪽 끝: ${escapeHtml(describeCableEnd(cable, 1 - selected.endIndex))}. 꽂을 포트를 고르세요.</span>
       <button type="button" class="small" data-action="cancel-select">취소</button>`;
   }
 
@@ -2542,7 +2543,7 @@
       commit();
       const ip = world.devices[deviceId].ip;
       if (!ip.address) showFormMessage('자동(DHCP)으로 바꿨습니다. 랜선이 연결되지 않아 아직 주소를 받지 못했습니다.', 'bad');
-      else if (ip.apipa) showFormMessage(`자동(DHCP)으로 바꿨지만 DHCP 서버를 찾지 못해 자동 구성 주소 ${ip.address} 가 붙었습니다.`, 'bad');
+      else if (ip.apipa) showFormMessage(`자동(DHCP)으로 바꿨지만 DHCP 임대를 받지 못해 자동 구성 주소 ${ip.address} 가 붙었습니다.`, 'bad');
       else showFormMessage(`DHCP 서버(${ip.dhcpServer})에게서 ${ip.address} 를 받았습니다.`, 'ok');
       fillIpForm(world.devices[deviceId]);
       return;

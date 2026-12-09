@@ -9,7 +9,7 @@ const NetEngine = (() => {
   const HOST_KINDS = new Set(['pc', 'server']);
   const isHost = device => HOST_KINDS.has(device.kind);
   // 무선 AP 는 전원이 들어와 있을 때만 유선과 무선 사이를 잇는 작은 스위치처럼 동작함
-  const isBridge = device => device.kind === 'switch' || (device.kind === 'ap' && device.powered);
+  const isBridge = device => (device.kind === 'switch' && !device.patchPairs) || (device.kind === 'ap' && device.powered);
   const hasPower = device => device.kind !== 'ap' || device.powered;
   const MANAGEMENT_PORT = 'Vlan1';
   // 실습 세계의 시계는 2026-12-07 09:00:00 KST 에서 시작하고, 사용자가 무엇인가 할 때마다 몇 초씩 흐름
@@ -172,11 +172,29 @@ const NetEngine = (() => {
 
   // 선이 이어져 있고 양쪽 포트가 모두 켜져 있어야 링크가 올라옴. 올라왔으면 반대편 끝을 돌려줌
   // 전원이 없는 AP, 양쪽 속도를 서로 다르게 고정한 포트도 링크가 올라오지 않음
+  function physicalPeer(world, deviceId, portName) {
+    const visited = new Set();
+    while (true) {
+      const key = `${deviceId}|${portName}`;
+      if (visited.has(key)) return null;
+      visited.add(key);
+      const peer = linkPeer(world, deviceId, portName);
+      if (!peer) return null;
+      const through = world.devices[peer.deviceId].patchPairs?.[peer.portName];
+      if (!through) return peer;
+      ({ deviceId } = peer);
+      portName = through;
+    }
+  }
+
   function isLinkUp(world, deviceId, portName) {
     if (portName === MANAGEMENT_PORT) return managementVlanUp(world, deviceId) ? { deviceId, portName } : null;
     const peer = linkPeer(world, deviceId, portName);
-    if (!peer || isPortShutdown(world, deviceId, portName) || isPortShutdown(world, peer.deviceId, peer.portName)) return null;
-    if (!hasPower(world.devices[deviceId]) || !hasPower(world.devices[peer.deviceId])) return null;
+    const through = world.devices[deviceId].patchPairs?.[portName];
+    const opposite = physicalPeer(world, deviceId, portName);
+    const local = through ? physicalPeer(world, deviceId, through) : { deviceId, portName };
+    if (!peer || !opposite || !local || isPortShutdown(world, local.deviceId, local.portName) || isPortShutdown(world, opposite.deviceId, opposite.portName)) return null;
+    if (!hasPower(world.devices[local.deviceId]) || !hasPower(world.devices[opposite.deviceId])) return null;
     if (linkMedia(world, deviceId, portName).speedMismatch) return null;
     return peer;
   }
@@ -200,8 +218,10 @@ const NetEngine = (() => {
 
   // 속도와 듀플렉스가 모두 auto 인 포트만 자동 협상을 함. 한쪽만 고정하면 auto 쪽은 속도는 알아채지만 듀플렉스는 half 로 떨어짐
   function linkMedia(world, deviceId, portName) {
-    const peer = linkPeer(world, deviceId, portName);
-    const mine = portMediaSetting(world, deviceId, portName);
+    const peer = physicalPeer(world, deviceId, portName);
+    const through = world.devices[deviceId].patchPairs?.[portName];
+    const local = through ? physicalPeer(world, deviceId, through) : { deviceId, portName };
+    const mine = local ? portMediaSetting(world, local.deviceId, local.portName) : { speed: 'auto', duplex: 'auto' };
     if (!peer) return { speed: null, duplex: null, auto: mine.speed === 'auto' && mine.duplex === 'auto', peerDuplex: null, speedMismatch: false };
     const theirs = portMediaSetting(world, peer.deviceId, peer.portName);
     const negotiates = setting => setting.speed === 'auto' && setting.duplex === 'auto';
@@ -232,7 +252,7 @@ const NetEngine = (() => {
     recordEvent(world, 'plug', { cableId, endIndex, deviceId, portName });
     let linkText = '반대쪽 끝이 아직 장비에 꽂혀 있지 않아 링크는 없습니다.';
     if (isLinkUp(world, deviceId, portName)) linkText = '양쪽이 모두 꽂혀 링크가 올라왔습니다 (LED 켜짐).';
-    else if (linkPeer(world, deviceId, portName)) linkText = '선은 이어졌지만 한쪽 포트가 꺼져(shutdown) 있어 링크가 올라오지 않았습니다.';
+    else if (linkPeer(world, deviceId, portName)) linkText = '랜선 두 끝이 꽂혔지만 링크는 꺼져 있습니다. 경로의 나머지 배선과 포트 상태를 확인하세요.';
     return { ok: true, message: `${cable.name} 끝 ${endIndex + 1} 을(를) ${device.name} ${portName} 에 꽂았습니다. ${linkText}` };
   }
 
@@ -281,6 +301,15 @@ const NetEngine = (() => {
     // trail: 프레임이 지나간 랜선 구간 목록 ({ from, to }). 구성도에 경로를 그리고 포트 카운터를 올릴 때 씀
     const arrive = (peer, taggedVlan, trail) => {
       const device = world.devices[peer.deviceId];
+      if (device.patchPairs) {
+        const portName = device.patchPairs[peer.portName];
+        const key = `${device.id}|${portName}`;
+        const next = portName && isLinkUp(world, device.id, portName);
+        if (!next || visited.has(key)) return;
+        visited.add(key);
+        arrive(next, taggedVlan, [...trail, { from: { deviceId: device.id, portName }, to: next }]);
+        return;
+      }
       if (!isBridge(device)) {
         // shortcut: 라우터 서브인터페이스(802.1Q)가 없어서 태그 달린 프레임은 호스트, 라우터가 버림. 라우터 온어스틱 실습을 넣을 때 확장함
         if (taggedVlan === null && !(peer.deviceId === startDeviceId && peer.portName === startPortName)) {
@@ -371,7 +400,7 @@ const NetEngine = (() => {
   }
 
   // 목적지로 보낼 출구 포트와 다음 홉을 찾음. 직접 연결 네트워크가 먼저이고, 그다음 정적 경로(호스트는 기본 게이트웨이)임
-  function lookupRoute(world, deviceId, destinationValue) {
+  function lookupRoute(world, deviceId, destinationValue, requiredPrefix = null) {
     if (destinationValue === null) return null;
     const device = world.devices[deviceId];
     const connected = layer3Interfaces(world, deviceId).filter(item => isLinkUp(world, deviceId, item.portName));
@@ -379,24 +408,25 @@ const NetEngine = (() => {
     for (const item of connected) {
       const maskValue = parseIpv4(item.mask);
       const prefixLength = maskToPrefixLength(maskValue);
-      if (isSameNetwork(parseIpv4(item.address), destinationValue, maskValue) && (!best || prefixLength > best.prefixLength)) {
-        best = { portName: item.portName, nextHop: destinationValue, prefixLength, kind: 'connected' };
+      if ((requiredPrefix === null || prefixLength === requiredPrefix) && isSameNetwork(parseIpv4(item.address), destinationValue, maskValue) && (!best || prefixLength > best.prefixLength)) {
+        best = { portName: item.portName, nextHop: destinationValue, prefixLength, distance: 0, kind: 'connected' };
       }
     }
     const candidates = [];
     if (device.kind === 'router') {
       for (const route of device.routerConfig.staticRoutes) {
-        candidates.push({ networkValue: parseIpv4(route.network), maskValue: parseIpv4(route.mask), nextHop: parseIpv4(route.nextHop) });
+        candidates.push({ networkValue: parseIpv4(route.network), maskValue: parseIpv4(route.mask), nextHop: parseIpv4(route.nextHop), distance: route.distance ?? 1 });
       }
     } else if (device.ip?.gateway) {
-      candidates.push({ networkValue: 0, maskValue: 0, nextHop: parseIpv4(device.ip.gateway) });
+      candidates.push({ networkValue: 0, maskValue: 0, nextHop: parseIpv4(device.ip.gateway), distance: 1 });
     }
     for (const candidate of candidates) {
       if (networkOf(destinationValue, candidate.maskValue) !== networkOf(candidate.networkValue, candidate.maskValue)) continue;
       const prefixLength = maskToPrefixLength(candidate.maskValue);
-      if (best && best.prefixLength >= prefixLength) continue;
+      if (requiredPrefix !== null && prefixLength !== requiredPrefix) continue;
+      if (best && (best.prefixLength > prefixLength || (best.prefixLength === prefixLength && best.distance <= candidate.distance))) continue;
       const exit = connected.find(item => isSameNetwork(parseIpv4(item.address), candidate.nextHop, parseIpv4(item.mask)));
-      if (exit) best = { portName: exit.portName, nextHop: candidate.nextHop, prefixLength, kind: 'static' };
+      if (exit) best = { portName: exit.portName, nextHop: candidate.nextHop, prefixLength, distance: candidate.distance, kind: 'static' };
     }
     return best;
   }
@@ -532,9 +562,9 @@ const NetEngine = (() => {
     const protocol = isIcmp ? 'icmp' : flow.protocol;
     const wire = {
       kind: packet.kind ?? protocol, eth: { source: sourceMac, destination: destinationMac, type: 'IPv4' },
-      ip: { source: formatIpv4(flow.sourceValue), destination: formatIpv4(flow.destinationValue), ttl, protocol },
+      ip: { source: formatIpv4(flow.sourceValue), destination: formatIpv4(flow.destinationValue), ttl, protocol, ...(packet.ipLength ? { length: packet.ipLength, dontFragment: packet.dontFragment } : {}) },
     };
-    if (isIcmp) wire.icmp = { type: packet.icmpType ?? 8, code: packet.icmpCode ?? 0, identifier: flow.icmpError ? null : flow.protocol === 'icmp' ? flow.sourcePort : null, sequence: packet.icmpSequence ?? null };
+    if (isIcmp) wire.icmp = { type: packet.icmpType ?? 8, code: packet.icmpCode ?? 0, identifier: flow.icmpError ? null : flow.protocol === 'icmp' ? flow.sourcePort : null, sequence: packet.icmpSequence ?? null, ...(packet.nextHopMtu ? { nextHopMtu: packet.nextHopMtu } : {}) };
     if (protocol === 'tcp') {
       wire.tcp = { sourcePort: flow.sourcePort, destinationPort: flow.destinationPort, flags: packet.tcpFlags ?? ['SYN'], seq: packet.tcpSeq ?? 0, ack: packet.tcpAck ?? 0, length: packet.payloadLength ?? 0, window: (packet.tcpFlags ?? []).includes('RST') ? 0 : 64240 };
       if (packet.http) wire.http = packet.http;
@@ -573,6 +603,10 @@ const NetEngine = (() => {
       const current = world.devices[currentId];
       const senderAddress = interfaceOn(world, currentId, route.portName).address;
       flow.sourceValue ??= parseIpv4(senderAddress);
+      const mtu = current.routerConfig?.interfaces[route.portName]?.mtu ?? 1500;
+      if (packet.dontFragment && packet.ipLength > mtu) {
+        return { delivered: false, failure: 'mtu', atDeviceId: currentId, portName: route.portName, mtu, hops, flow };
+      }
       if (hopCount > 0) translateOutbound(world, current, ingressPortName, route.portName, flow, learn, journal);
       const segment = exploreSegment(world, currentId, route.portName);
       if (learn) learnMac(world, segment.switchIngress, portMac(world, currentId, route.portName));
@@ -651,6 +685,17 @@ const NetEngine = (() => {
     const forward = forwardPacket(world, sourceId, destinationValue, true, journal, { ...packet, sourceValue: sourceAddressValue });
     const translatedSourceValue = forward.flow.sourceValue;
     if (!forward.delivered) {
+      if (forward.failure === 'mtu') {
+        const { atDeviceId, mtu, portName } = forward;
+        journal?.frames.push({ kind: 'stop', from: atDeviceId, code: 'mtu', title: `${world.devices[atDeviceId].name} ${portName}: IPv4 ${packet.ipLength}바이트, MTU ${mtu}, 분할 금지` });
+        if (atDeviceId !== sourceId) {
+          if (journal) journal.label = 'icmp-unreachable';
+          forwardPacket(world, atDeviceId, translatedSourceValue, true, journal, {
+            ...replyPacketOf(forward.flow, true), sourceValue: null, kind: 'icmp-unreachable', icmpType: 3, icmpCode: 4, nextHopMtu: mtu,
+          });
+        }
+        return { reason: 'mtu', success: false, mtu, atDeviceId };
+      }
       if (forward.failure === 'no-route' && forward.atDeviceId !== sourceId) {
         const reportingHop = forward.hops[forward.hops.length - 1];
         if (journal) journal.label = 'reply';
@@ -727,6 +772,8 @@ const NetEngine = (() => {
         page = { success: true, title: trace.page.title, body: trace.page.body };
       } else if (code === 'no-web-service') {
         page = { success: false, errorCode: 'ERR_CONNECTION_REFUSED', errorText: `${host} 에서 연결을 거부했습니다. 그 장비에는 웹 서버가 없습니다.` };
+      } else if (code === 'not-listening-address') {
+        page = { success: false, errorCode: 'ERR_CONNECTION_REFUSED', errorText: `${host} 주소의 80번 포트가 연결을 받지 않습니다.` };
       } else if (code === 'service-off') {
         page = { success: false, errorCode: 'ERR_CONNECTION_REFUSED', errorText: `${host} 에서 연결을 거부했습니다. 그 서버의 웹 서비스가 꺼져 있습니다.` };
       } else {
@@ -817,6 +864,8 @@ const NetEngine = (() => {
   // kind 'ping' 은 ICMP Echo 요청과 응답, 'web' 은 TCP 3-way handshake 와 HTTP 요청, 응답을 보냄
   // 결과의 frames 는 구성도에서 한 단계씩 보는 목록이고, 멈춘 곳에는 kind 'stop' 프레임이 들어감
   // options.record 가 false 면 구성도의 "마지막 통신"과 사건 기록을 남기지 않음 (PC 웹 브라우저가 씀). options.host 는 HTTP Host 줄
+  const webAccepts = (web, address) => Boolean(web && web.running !== false && (!web.listenAddress || web.listenAddress === '0.0.0.0' || web.listenAddress === address));
+
   function traceConnection(world, sourceId, targetText, kind, options = {}) {
     const source = world.devices[sourceId];
     advanceCaptureClock(world, 1);
@@ -843,15 +892,15 @@ const NetEngine = (() => {
     if (destinationValue === null) {
       return finish(false, { deviceId: sourceId, code: 'bad-target', title: `목적지 ${target || '(빈칸)'} 은(는) IPv4 주소가 아님`, evidence: ['예: 192.168.0.12'] });
     }
-    if (ownsAddress(world, sourceId, destinationValue)) {
+    if (ownsAddress(world, sourceId, destinationValue) || (kind === 'web' && target === '127.0.0.1' && isHost(source))) {
       if (kind !== 'web') return finish(true, null, { responderId: sourceId });
       const web = source.services?.web;
-      if (web && web.running !== false) {
+      if (webAccepts(web, target)) {
         return finish(true, null, { responderId: sourceId, page: { title: web.title, body: web.body } });
       }
       const stop = {
         deviceId: sourceId,
-        code: web ? 'service-off' : 'no-web-service',
+        code: web ? (web.running === false ? 'service-off' : 'not-listening-address') : 'no-web-service',
         title: `${source.name}의 로컬 웹 서비스가 응답하지 않음`,
         evidence: ['이 장비 자신의 주소이며 TCP 80번에 응답하는 웹 서비스가 없음'],
       };
@@ -897,8 +946,10 @@ const NetEngine = (() => {
     const responderId = outbound.deviceId;
     const responder = world.devices[responderId];
     const web = responder.services?.web;
-    if (kind === 'web' && (!web || web.running === false)) {
-      const stop = web
+    if (kind === 'web' && !webAccepts(web, formatIpv4(outbound.flow.destinationValue))) {
+      const stop = web && web.running !== false
+        ? { deviceId: responderId, code: 'not-listening-address', title: 'TCP 80번이 이 주소에서 대기하지 않음', evidence: [`수신 주소: ${web.listenAddress}`, '목적지에서 TCP RST로 거부함'] }
+        : web
         ? { deviceId: responderId, code: 'service-off', title: `${responder.name} 의 웹 서비스가 꺼져 있음`, evidence: [`TCP SYN 은 ${responder.name} (${target}) 까지 도착함. 네트워크 경로는 정상임`, '80번 포트에서 기다리는 웹 서비스가 없어서 TCP RST 로 연결을 거절함'] }
         : { deviceId: responderId, code: 'no-web-service', title: `${responder.name} 에는 웹 서비스가 없음`, evidence: [`TCP SYN 은 ${responder.name} (${target}) 까지 도착함`, '이 장비는 웹 서버가 아니라서 TCP RST 로 거절함'] };
       pushStop(stop);
@@ -1457,10 +1508,10 @@ const NetEngine = (() => {
   }
 
   // Echo 하나를 실제로 보냄. 손실은 무작위 대신 황금비 수열로 정해서 같은 조작이면 같은 결과가 나옴
-  function sendEcho(world, sourceId, destinationValue) {
+  function sendEcho(world, sourceId, destinationValue, options) {
     advanceCaptureClock(world, 1);
     const journal = { label: 'request', frames: [], crossings: [] };
-    const outcome = pingOutcome(world, sourceId, destinationValue, journal);
+    const outcome = pingOutcome(world, sourceId, destinationValue, journal, { ...ICMP_ECHO_PACKET, ...options });
     countTraffic(world, journal.crossings);
     let lost = false;
     let timeMs = 1;
@@ -1478,9 +1529,9 @@ const NetEngine = (() => {
   }
 
   // 같은 목적지로 Echo 를 count 번 보내고 통계를 냄. 첫 Echo 의 프레임 기록은 구성도의 "마지막 통신"이 됨
-  function sendEchoes(world, sourceId, targetValue, count, command) {
+  function sendEchoes(world, sourceId, targetValue, count, command, options) {
     const echoes = [];
-    for (let index = 0; index < count; index += 1) echoes.push(sendEcho(world, sourceId, targetValue));
+    for (let index = 0; index < count; index += 1) echoes.push(sendEcho(world, sourceId, targetValue, options));
     rememberTrace(world, sourceId, formatIpv4(targetValue), command, echoes[0].journal.frames);
     const answered = echoes.filter(echo => echo.outcome.success && !echo.lost);
     const times = answered.map(echo => echo.timeMs);
@@ -1494,7 +1545,7 @@ const NetEngine = (() => {
     };
   }
 
-  function simulatePing(world, sourceId, targetText, count = 4) {
+  function simulatePing(world, sourceId, targetText, count = 4, size = 32, dontFragment = false) {
     let targetValue = parseIpv4(targetText);
     let displayName = null;
     if (targetValue === null) {
@@ -1506,10 +1557,11 @@ const NetEngine = (() => {
       displayName = targetText;
     }
     const target = formatIpv4(targetValue);
-    const result = sendEchoes(world, sourceId, targetValue, count, `ping ${target}`);
+    const result = sendEchoes(world, sourceId, targetValue, count, `ping ${dontFragment ? '-f ' : ''}${size === 32 ? '' : `-l ${size} `}${target}`, { ipLength: size + 28, dontFragment });
     const { outcome } = result;
     const replyLines = result.echoes.map(echo => {
-      if (echo.outcome.success && !echo.lost) return `${target}의 응답: 바이트=32 ${echo.timeMs <= 1 ? '시간<1ms' : `시간=${echo.timeMs}ms`} TTL=${echo.outcome.ttl}`;
+      if (echo.outcome.success && !echo.lost) return `${target}의 응답: 바이트=${size} ${echo.timeMs <= 1 ? '시간<1ms' : `시간=${echo.timeMs}ms`} TTL=${echo.outcome.ttl}`;
+      if (echo.outcome.reason === 'mtu') return `분할이 필요하지만 DF가 설정되어 있습니다. (다음 홉 MTU ${echo.outcome.mtu})`;
       if (echo.outcome.reason === 'unreachable') return `${echo.outcome.reporter}의 응답: 대상 호스트에 연결할 수 없습니다.`;
       if (LOCAL_FAILURE_REASONS.has(echo.outcome.reason)) return 'PING: 전송하지 못했습니다. 일반 오류입니다.';
       return '요청 시간이 만료되었습니다.';
@@ -1519,7 +1571,7 @@ const NetEngine = (() => {
     const lossCount = count - receivedCount;
     const lines = [
       '',
-      `Ping ${displayName ? `${displayName} [${target}]` : target} 32바이트 데이터 사용:`,
+      `Ping ${displayName ? `${displayName} [${target}]` : target} ${size}바이트 데이터 사용:`,
       ...replyLines,
       '',
       `${target}에 대한 Ping 통계:`,
@@ -1574,7 +1626,7 @@ const NetEngine = (() => {
     '  ipconfig /all         위 내용과 물리적 주소(MAC), DHCP, DNS 서버까지 봅니다.',
     '  ipconfig /renew       DHCP 서버에게 주소를 다시 받습니다.',
     '  ipconfig /release     DHCP 로 받은 주소를 돌려줍니다.',
-    '  ping <IP 또는 이름>    상대에게 확인 신호(Echo Request)를 보내 응답(Echo Reply)을 확인합니다.',
+    '  ping [-n 횟수] [-f] [-l 바이트] <IP 또는 이름>   Echo 응답을 확인합니다. -f는 IPv4 분할 금지입니다.',
     '  tracert <IP 또는 이름> 목적지까지 거쳐 가는 라우터를 차례로 보여 줍니다.',
     '  nslookup <이름> [서버 IP]   DNS 서버에 이름을 물어봅니다.',
     '  test-print <프린터 IP>     가상 프린터에 테스트 페이지를 보냅니다.',
@@ -1660,8 +1712,16 @@ const NetEngine = (() => {
         words.splice(countIndex, 2);
       }
       if (!words[0]) return { lines: ['사용법: ping [-n 횟수] <IP주소 또는 이름>    예) ping 192.168.10.20, ping -n 20 192.168.10.1'] };
-      const result = simulatePing(world, deviceId, words[0], count);
-      recordEvent(world, 'ping', { deviceId, target: result.target, success: result.success, reason: result.reason, byName: result.byName, sent: result.sent, received: result.received, avgMs: result.avgMs, maxMs: result.maxMs });
+      const dfIndex = words.findIndex(word => word.toLowerCase() === '-f');
+      const dontFragment = dfIndex !== -1;
+      if (dontFragment) words.splice(dfIndex, 1);
+      const sizeIndex = words.findIndex(word => word.toLowerCase() === '-l');
+      const size = sizeIndex === -1 ? 32 : Number(words[sizeIndex + 1]);
+      if (!Number.isInteger(size) || size < 0 || size > 1472) return { lines: ['-l에는 0~1472 바이트를 입력하세요.'] };
+      if (sizeIndex !== -1) words.splice(sizeIndex, 2);
+      if (words.length !== 1) return { lines: ['사용법: ping [-n 횟수] [-f] [-l 바이트] <IPv4 또는 이름>'] };
+      const result = simulatePing(world, deviceId, words[0], count, size, dontFragment);
+      recordEvent(world, 'ping', { deviceId, target: result.target, success: result.success, reason: result.reason, size, dontFragment, byName: result.byName, sent: result.sent, received: result.received, avgMs: result.avgMs, maxMs: result.maxMs });
       return { lines: result.lines, animateFrom: 2, animateTo: 1 + count };
     }
     if (command === 'arp') {
@@ -1777,15 +1837,13 @@ const NetEngine = (() => {
       entries.push({ sortKey: networkValue, order: 0, text: `C        ${formatIpv4(networkValue)}/${maskToPrefixLength(maskValue)} is directly connected, ${longName}` });
       entries.push({ sortKey: parseIpv4(item.address), order: 1, text: `L        ${item.address}/32 is directly connected, ${longName}` });
     }
-    const connected = layer3Interfaces(world, device.id).filter(item => isLinkUp(world, device.id, item.portName));
     for (const route of device.routerConfig.staticRoutes) {
-      // 다음 홉으로 갈 직접 연결 네트워크가 없으면 실제 라우터처럼 표에 넣지 않음
-      const resolvable = connected.some(item => isSameNetwork(parseIpv4(item.address), parseIpv4(route.nextHop), parseIpv4(item.mask)));
-      if (!resolvable) continue;
+      const selected = lookupRoute(world, device.id, parseIpv4(route.network), maskToPrefixLength(parseIpv4(route.mask)));
+      if (selected?.kind !== 'static' || selected.nextHop !== parseIpv4(route.nextHop) || selected.prefixLength !== maskToPrefixLength(parseIpv4(route.mask))) continue;
       const prefixLength = maskToPrefixLength(parseIpv4(route.mask));
       const isDefault = prefixLength === 0;
       if (isDefault) gatewayLine = `Gateway of last resort is ${route.nextHop} to network 0.0.0.0`;
-      entries.push({ sortKey: parseIpv4(route.network), order: 2, text: `${isDefault ? 'S*' : 'S '}       ${route.network}/${prefixLength} [1/0] via ${route.nextHop}` });
+      entries.push({ sortKey: parseIpv4(route.network), order: 2, text: `${isDefault ? 'S*' : 'S '}       ${route.network}/${prefixLength} [${route.distance ?? 1}/0] via ${route.nextHop}` });
     }
     entries.sort((a, b) => a.sortKey - b.sortKey || a.order - b.order);
     return ['Codes: L - local, C - connected, S - static, * - candidate default', '', gatewayLine, '', ...entries.map(entry => entry.text)];
@@ -1898,7 +1956,7 @@ const NetEngine = (() => {
     }
     if (device.kind === 'switch' && device.management) lines.push('interface Vlan1', ` ip address ${device.management.address} ${device.management.mask}`, '!');
     if (device.kind === 'router') {
-      for (const route of device.routerConfig.staticRoutes) lines.push(`ip route ${route.network} ${route.mask} ${route.nextHop}`);
+      for (const route of device.routerConfig.staticRoutes) lines.push(`ip route ${route.network} ${route.mask} ${route.nextHop}${(route.distance ?? 1) === 1 ? '' : ` ${route.distance}`}`);
       if (device.routerConfig.staticRoutes.length) lines.push('!');
       const nat = natOf(device);
       if (nat.overload) lines.push(`ip nat inside source list ${nat.overload.list} interface ${longInterfaceName(nat.overload.interface)} overload`);
@@ -1930,7 +1988,7 @@ const NetEngine = (() => {
     networkValue = networkOf(addressValue, prefixLengthToMask(prefixLength));
     return [
       `Routing entry for ${formatIpv4(networkValue)}/${prefixLength}${prefixLength === 0 ? ', supernet' : ''}`,
-      '  Known via "static", distance 1, metric 0',
+      `  Known via "static", distance ${route.distance}, metric 0`,
       '  Routing Descriptor Blocks:',
       `  * ${formatIpv4(route.nextHop)}`,
       '      Route metric is 0, traffic share count is 1',
@@ -1955,7 +2013,7 @@ const NetEngine = (() => {
     return [
       `${longInterfaceName(portName)} is ${status}, line protocol is ${linkUp ? 'up' : 'down'}${device.kind === 'switch' ? (linkUp ? ' (connected)' : ' (notconnect)') : ''}`,
       `  Hardware is ${isGigabit ? 'Gigabit Ethernet' : 'Fast Ethernet'}, address is ${portMacText} (bia ${portMacText})`,
-      `  MTU 1500 bytes, BW ${isGigabit ? 1000000 : 100000} Kbit/sec, DLY ${isGigabit ? 10 : 100} usec,`,
+      `  MTU ${config.mtu ?? 1500} bytes, BW ${isGigabit ? 1000000 : 100000} Kbit/sec, DLY ${isGigabit ? 10 : 100} usec,`,
       `  ${mediaText}, media type is ${isGigabit ? 'RJ45' : '10/100BaseTX'}`,
       `  Last clearing of "show interface" counters ${counters.clearedAt === null ? 'never' : `${pad2(Math.floor((world.time - counters.clearedAt) / 60))}:${pad2((world.time - counters.clearedAt) % 60)} ago`}`,
       `     ${counters.input} packets input, ${counters.input * 74} bytes, 0 no buffer`,
@@ -2262,6 +2320,15 @@ const NetEngine = (() => {
       run: ({ device, session, args }) => { portConfigOf(device, session.interfaceName).description = args.join(' '); },
     },
     {
+      words: ['ip', 'mtu'], minArgs: 1, usage: '<68~1500>', modes: ['config-if'], kinds: ['router'],
+      help: 'IPv4 전송 MTU를 지정합니다.',
+      run: ({ device, session, args, invalidAt }) => {
+        const mtu = Number(args[0]);
+        if (!Number.isInteger(mtu) || mtu < 68 || mtu > 1500) invalidAt(0);
+        device.routerConfig.interfaces[session.interfaceName].mtu = mtu;
+      },
+    },
+    {
       words: ['ip', 'address'], minArgs: 2, usage: '<IP> <마스크>', modes: ['config-if'], kinds: ['router'], help: '이 인터페이스에 IP 주소를 줍니다. 예: ip address 192.168.10.1 255.255.255.0',
       run: context => {
         const addressValue = parseAddressArgument(context, 0);
@@ -2335,15 +2402,19 @@ const NetEngine = (() => {
       },
     },
     {
-      words: ['ip', 'route'], minArgs: 3, usage: '<목적지 네트워크> <마스크> <다음 홉>', modes: ['config'], kinds: ['router'], help: '정적 경로를 넣습니다. 예: ip route 192.168.20.0 255.255.255.0 10.0.12.2',
+      words: ['ip', 'route'], minArgs: 3, usage: '<목적지 네트워크> <마스크> <다음 홉> [관리 거리]', modes: ['config'], kinds: ['router'], help: '정적 경로를 넣습니다. 예: ip route 192.168.20.0 255.255.255.0 10.0.12.2',
       run: context => {
         const networkValue = parseAddressArgument(context, 0);
         const maskValue = parseMaskArgument(context, 1);
         const nextHopValue = parseAddressArgument(context, 2);
         if (networkOf(networkValue, maskValue) !== networkValue) cliFail('%Inconsistent address and mask', '  (목적지는 네트워크 주소로 적어야 합니다. 예: 192.168.20.0)');
-        const route = { network: formatIpv4(networkValue), mask: formatIpv4(maskValue), nextHop: formatIpv4(nextHopValue) };
+        const distance = Number(context.args[3] ?? 1);
+        if (!Number.isInteger(distance) || distance < 1 || distance > 254 || context.args.length > 4) context.invalidAt(3);
+        const route = { network: formatIpv4(networkValue), mask: formatIpv4(maskValue), nextHop: formatIpv4(nextHopValue), distance };
         const routes = context.device.routerConfig.staticRoutes;
-        if (!routes.some(item => item.network === route.network && item.mask === route.mask && item.nextHop === route.nextHop)) routes.push(route);
+        const existing = routes.find(item => item.network === route.network && item.mask === route.mask && item.nextHop === route.nextHop);
+        if (existing) existing.distance = distance;
+        else routes.push(route);
       },
     },
     {
@@ -2490,6 +2561,11 @@ const NetEngine = (() => {
       words: ['clear', 'ip', 'nat', 'translation'], minArgs: 1, usage: '*', modes: ['enable'], kinds: ['router'], doAllowed: true, help: '배운 NAT 변환 줄을 모두 지웁니다. 정적 NAT 는 남습니다.',
       run: context => { if (context.args[0] !== '*') context.invalidAt(0); natOf(context.device).translations = []; },
     },
+    { words: ['show', 'ip', 'dhcp', 'pool'], modes: EXEC_MODES, kinds: ['router'], doAllowed: true, help: 'DHCP 풀과 임대 수를 확인합니다.', run: ({ device }) =>
+      device.routerConfig.dhcpPools.flatMap(pool => [
+        `Pool ${pool.name}: ${pool.network || '(network 미설정)'} ${pool.mask}`,
+        `  Default router: ${pool.defaultRouter || '-'}  Leased: ${device.routerConfig.leases.filter(lease => lease.poolName === pool.name).length}`,
+      ]) },
     { words: ['show', 'ip', 'dhcp', 'binding'], modes: EXEC_MODES, kinds: ['router'], doAllowed: true, help: 'DHCP 로 빌려준 주소 목록을 봅니다.', run: ({ device }) => showIpDhcpBinding(device) },
     {
       words: ['show', 'mac', 'address-table'], modes: EXEC_MODES, kinds: ['switch'], doAllowed: true, help: 'MAC 주소 테이블(어떤 MAC 이 어느 포트에 있는지)을 봅니다.',
@@ -2757,7 +2833,7 @@ const NetEngine = (() => {
       configureInterface(routerId, portName, address, mask) {
         Object.assign(world.devices[routerId].routerConfig.interfaces[portName], { address, mask, shutdown: false });
       },
-      addStaticRoute(routerId, network, mask, nextHop) { world.devices[routerId].routerConfig.staticRoutes.push({ network, mask, nextHop }); },
+      addStaticRoute(routerId, network, mask, nextHop, distance = 1) { world.devices[routerId].routerConfig.staticRoutes.push({ network, mask, nextHop, distance }); },
       addDhcpPool(routerId, pool) {
         world.devices[routerId].routerConfig.dhcpPools.push({ network: '', mask: '', defaultRouter: '', dnsServer: '', ...pool });
       },
@@ -2845,6 +2921,8 @@ const NetEngine = (() => {
       capture: () => world.capture ?? null,
       linuxShell: deviceId => world.linux?.[deviceId] ?? null,
       hostNameOf: deviceId => world.devices[deviceId]?.hostName ?? null,
+      configOfRouterPort: (routerId, portName) => ({ ...world.devices[routerId].routerConfig.interfaces[portName] }),
+      listenAddress: deviceId => world.devices[deviceId]?.services?.web?.listenAddress ?? '0.0.0.0',
       webServiceRunning: deviceId => Boolean(world.devices[deviceId]?.services?.web) && world.devices[deviceId].services.web.running !== false,
       hiddenFault: () => world.hiddenFault ?? null,
       cliSinceStep: (deviceIds, commands) => eventsSinceStep('cli').some(event => deviceIds.includes(event.deviceId) && commands.includes(event.command)),

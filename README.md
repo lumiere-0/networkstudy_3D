@@ -2,9 +2,9 @@
 
 브라우저에서 가상 PC와 스위치, 라우터, 서버를 직접 연결하며 네트워크를 배우는 실습 앱입니다. 랜선을 꽂고 IP를 설정한 뒤 Ping, 터미널, 구성도, 패킷 캡처로 결과를 확인할 수 있습니다. 실습의 완료 여부는 가상 장비의 상태와 통신 결과에 따라 판정됩니다.
 
-![실습 33 "종합 장애 해결"의 3D 작업대. 책상 위 PC A, PC B, PC C와 서버 SRV1이 여러 색 랜선으로 가운데 스위치에 연결되어 있고 오른쪽에 신고 내용과 체크리스트가 보입니다.](docs/screenshot.jpg)
+![실습 36 "종합 장애 해결"의 3D 작업대. 책상 위 PC A, PC B, PC C와 서버 SRV1이 여러 색 랜선으로 가운데 스위치에 연결되어 있고 오른쪽에 신고 내용과 체크리스트가 보입니다.](docs/screenshot.jpg)
 
-<sub>실습 33 "종합 장애 해결"의 작업대입니다. PC 세 대와 서버가 스위치 하나에 물려 있고, "PC C 자리만 서버가 안 돼요" 같은 신고를 받아 링크 LED, IP 설정, VLAN을 차례로 확인하며 원인을 찾습니다.</sub>
+<sub>실습 36 "종합 장애 해결"의 작업대입니다. PC 세 대와 서버가 스위치 하나에 물려 있고, "PC C 자리만 서버가 안 돼요" 같은 신고를 받아 링크 LED, IP 설정, VLAN을 차례로 확인하며 원인을 찾습니다.</sub>
 
 [한눈에 보기](#한눈에-보기) | [실행 방법](#실행-방법) | [첫 실습](#첫-실습) | [화면과 조작](#화면과-조작) | [단계별 실습 목록](#단계별-실습-목록) | [개발과 검증](#개발과-검증) | [현재 범위와 로드맵](#현재-범위와-로드맵)
 
@@ -14,7 +14,7 @@
 
 | 구분 | 내용 |
 |---|---|
-| **채점되는 실습** | 33개. 장비 연결, 사무실 PC 연결, 회사 네트워크 구성, 장애 진단의 4단계 추천 순서 |
+| **채점되는 실습** | 39개. 장비 연결, 사무실 PC 연결, 회사 네트워크 구성, 장애 진단의 4단계 추천 순서 |
 | **직접 다루는 장비** | 3D 작업대의 PC, 스위치, 라우터, 서버, AP와 랜선, 포트 LED |
 | **명령 입력** | Windows 명령 프롬프트, Cisco IOS 스타일 콘솔, 리눅스 터미널 |
 | **분석 도구** | 패킷 캡처와 표시 필터, 2D 구성도의 단계별 통신 흐름 |
@@ -107,6 +107,7 @@ macOS나 Linux에서 `python` 명령이 없으면 `python3 -m http.server 8765`�
 | 번호 | 실습 | 난이도 | 배울 내용 |
 |---|---|---|---|
 | 1 | [랜선 연결하기](http://localhost:8765/#lab/lab1-cabling) | 기초 | 포트 찾기, 배선, 링크 LED와 Ping 확인 |
+| 2 | [벽면 포트에 꽂았는데 링크가 안 켜져요](http://localhost:8765/#lab/office-patch-panel) | 기초 | 벽면 포트와 패치 패널 사이를 추적하고 패치선 연결 |
 
 <br>
 
@@ -114,14 +115,15 @@ macOS나 Linux에서 `python` 명령이 없으면 `python3 -m http.server 8765`�
 
 | 번호 | 실습 | 난이도 | 배울 내용 |
 |---|---|---|---|
-| 2 | [IP 설정하고 통신 확인하기](http://localhost:8765/#lab/lab2-ip-ping) | 기초 | 같은 네트워크에 IP를 설정하고 Ping으로 확인 |
-| 3 | [라우터와 기본 게이트웨이](http://localhost:8765/#lab/lab5-router-gateway) | 기초 | 다른 네트워크로 가는 기본 게이트웨이 설정 |
-| 4 | [서브넷 나누기](http://localhost:8765/#lab/lab6-subnetting) | 기초 | /24를 /25로 나누고 통신 범위 확인 |
-| 5 | [DHCP로 IP 자동 할당](http://localhost:8765/#lab/lab7-dhcp) | 기초 | 주소, 마스크, 게이트웨이 자동 할당 |
-| 6 | [DNS로 이름 찾기](http://localhost:8765/#lab/lab8-dns) | 기초 | IP 접속과 이름 접속을 비교해 DNS 설정 복구 |
-| 7 | [IP 주소만 알 때 MAC 주소 찾기 (ARP)](http://localhost:8765/#lab/lab15-arp) | 입문 | ARP 요청, 응답과 주소 테이블 확인 |
-| 8 | [리눅스에서 목적지별 다음 홉 찾기](http://localhost:8765/#lab/lab24-linux-next-hop) | 입문 | `ip route get`으로 직접 연결과 기본 경로 구별 |
-| 9 | [공용 프린터의 IP를 DHCP로 예약하기](http://localhost:8765/#lab/lab26-printer-reservation) | 중급 | MAC 기반 예약, 테스트 인쇄, 재시작 뒤 주소 확인 |
+| 3 | [IP 설정하고 통신 확인하기](http://localhost:8765/#lab/lab2-ip-ping) | 기초 | 같은 네트워크에 IP를 설정하고 Ping으로 확인 |
+| 4 | [라우터와 기본 게이트웨이](http://localhost:8765/#lab/lab5-router-gateway) | 기초 | 다른 네트워크로 가는 기본 게이트웨이 설정 |
+| 5 | [서브넷 나누기](http://localhost:8765/#lab/lab6-subnetting) | 기초 | /24를 /25로 나누고 통신 범위 확인 |
+| 6 | [DHCP로 IP 자동 할당](http://localhost:8765/#lab/lab7-dhcp) | 기초 | 주소, 마스크, 게이트웨이 자동 할당 |
+| 7 | [DNS로 이름 찾기](http://localhost:8765/#lab/lab8-dns) | 기초 | IP 접속과 이름 접속을 비교해 DNS 설정 복구 |
+| 8 | [IP 주소만 알 때 MAC 주소 찾기 (ARP)](http://localhost:8765/#lab/lab15-arp) | 입문 | ARP 요청, 응답과 주소 테이블 확인 |
+| 9 | [리눅스에서 목적지별 다음 홉 찾기](http://localhost:8765/#lab/lab24-linux-next-hop) | 입문 | `ip route get`으로 직접 연결과 기본 경로 구별 |
+| 10 | [공용 프린터의 IP를 DHCP로 예약하기](http://localhost:8765/#lab/lab26-printer-reservation) | 중급 | MAC 기반 예약, 테스트 인쇄, 재시작 뒤 주소 확인 |
+| 11 | [새 PC만 DHCP 주소를 못 받아요](http://localhost:8765/#lab/office-dhcp-full) | 입문 | 풀 고갈을 확인하고 임대를 갱신 |
 
 <br>
 
@@ -129,14 +131,15 @@ macOS나 Linux에서 `python` 명령이 없으면 `python3 -m http.server 8765`�
 
 | 번호 | 실습 | 난이도 | 배울 내용 |
 |---|---|---|---|
-| 10 | [스위치와 MAC 주소](http://localhost:8765/#lab/lab4-mac-table) | 기초 | 스위치의 MAC 주소 학습 확인 |
-| 11 | [VLAN과 트렁크](http://localhost:8765/#lab/lab9-vlan-trunk) | 기초 | 부서별 VLAN 분리와 스위치 사이 트렁크 연결 |
-| 12 | [정적 라우팅](http://localhost:8765/#lab/lab10-static-routing) | 기초 | 요청과 응답이 오갈 경로 설정 |
-| 13 | [겹치는 경로 중 어느 쪽으로 갈까 (최장 일치)](http://localhost:8765/#lab/lab18-longest-prefix) | 중급 | 접두사가 가장 긴 경로 선택 |
-| 14 | [고리 모양 연결인데 왜 멀쩡할까요 (STP)](http://localhost:8765/#lab/lab16-stp) | 중급 | 루트 브리지와 차단된 포트 확인 |
-| 15 | [랜선 두 개를 하나처럼 쓰기 (EtherChannel, LACP)](http://localhost:8765/#lab/lab17-lacp) | 중급 | 물리 링크 묶기와 한 회선 단절 시 통신 확인 |
-| 16 | [새 AP에 불이 안 들어와요 (PoE 전력 예산)](http://localhost:8765/#lab/lab14-poe) | 입문 | `show power inline`으로 전력 예산 확인 |
-| 17 | [사무실 PC가 인터넷에 못 나가요 (NAT/PAT)](http://localhost:8765/#lab/free-demo-nat) | 중급 | PAT 설정 전후의 외부 통신 비교 |
+| 12 | [스위치와 MAC 주소](http://localhost:8765/#lab/lab4-mac-table) | 기초 | 스위치의 MAC 주소 학습 확인 |
+| 13 | [VLAN과 트렁크](http://localhost:8765/#lab/lab9-vlan-trunk) | 기초 | 부서별 VLAN 분리와 스위치 사이 트렁크 연결 |
+| 14 | [정적 라우팅](http://localhost:8765/#lab/lab10-static-routing) | 기초 | 요청과 응답이 오갈 경로 설정 |
+| 15 | [겹치는 경로 중 어느 쪽으로 갈까 (최장 일치)](http://localhost:8765/#lab/lab18-longest-prefix) | 중급 | 접두사가 가장 긴 경로 선택 |
+| 16 | [고리 모양 연결인데 왜 멀쩡할까요 (STP)](http://localhost:8765/#lab/lab16-stp) | 중급 | 루트 브리지와 차단된 포트 확인 |
+| 17 | [랜선 두 개를 하나처럼 쓰기 (EtherChannel, LACP)](http://localhost:8765/#lab/lab17-lacp) | 중급 | 물리 링크 묶기와 한 회선 단절 시 통신 확인 |
+| 18 | [새 AP에 불이 안 들어와요 (PoE 전력 예산)](http://localhost:8765/#lab/lab14-poe) | 입문 | `show power inline`으로 전력 예산 확인 |
+| 19 | [사무실 PC가 인터넷에 못 나가요 (NAT/PAT)](http://localhost:8765/#lab/free-demo-nat) | 중급 | PAT 설정 전후의 외부 통신 비교 |
+| 20 | [같은 VLAN은 통신되는데 다른 VLAN은 안 돼요](http://localhost:8765/#lab/office-vlan-gateway) | 입문 | 물리 포트별 VLAN 게이트웨이와 양방향 통신 확인 |
 
 <br>
 
@@ -144,22 +147,25 @@ macOS나 Linux에서 `python` 명령이 없으면 `python3 -m http.server 8765`�
 
 | 번호 | 실습 | 난이도 | 배울 내용 |
 |---|---|---|---|
-| 18 | [연결이 안 되는 이유 찾기](http://localhost:8765/#lab/lab3-troubleshooting) | 기초 | LED, IP 설정, Ping 순서로 점검 |
-| 19 | [같은 스위치인데 한 PC만 외부에 못 나가요](http://localhost:8765/#lab/lab21-gateway-comparison) | 기초 | 정상 PC와 비교해 게이트웨이 복구 |
-| 20 | [서로 다른 마스크로 응답이 돌아오지 않아요](http://localhost:8765/#lab/lab22-asymmetric-masks) | 입문 | 요청과 응답이 서로 다른 마스크를 적용하는 경우 확인 |
-| 21 | [랜선이 꽂혀도 스위치 포트가 꺼져 있어요](http://localhost:8765/#lab/lab23-disabled-port) | 입문 | 관리자가 비활성화한 포트를 찾아 복구 |
-| 22 | [구성도와 실제 연결이 달라요 (CDP, LLDP)](http://localhost:8765/#lab/lab12-cdp-lldp) | 입문 | 인접 장비 출력으로 문서에 적힌 포트 확인 |
-| 23 | [링크는 켜져 있는데 느려요 (속도, 듀플렉스)](http://localhost:8765/#lab/lab13-speed-duplex) | 입문 | 속도, 듀플렉스, 오류 카운터 비교 |
-| 24 | [회의실 Wi-Fi만 자꾸 끊겨요 (2.4GHz 채널)](http://localhost:8765/#lab/lab19-wireless-channel) | 중급 | 겹치지 않는 무선 채널 선택 |
-| 25 | [로그 순서가 이상해요 (NTP, Syslog)](http://localhost:8765/#lab/lab20-ntp-syslog) | 중급 | 시계를 맞추고 로그 순서 확인 |
-| 26 | [처음 Ping을 보내면 왜 ARP가 먼저 보일까요?](http://localhost:8765/#lab/pcap-arp) | 입문 | 캡처에서 ARP 요청과 응답 찾기 |
-| 27 | [Ping은 되는데 웹페이지가 안 열려요 (패킷 분석)](http://localhost:8765/#lab/pcap-web) | 중급 | ICMP 응답과 TCP SYN, RST 비교 |
-| 28 | [터미널에서 파일 찾기](http://localhost:8765/#lab/linux-files) | 기초 | `pwd`, `ls`, `cd`, `cat`, `grep`으로 업무 메모 찾기 |
-| 29 | [리눅스 PC의 네트워크 상태 확인하기](http://localhost:8765/#lab/linux-net) | 기초 | IP 주소, 경로와 링크 상태 확인 |
-| 30 | [Ping은 되는데 웹페이지가 안 열려요 (리눅스)](http://localhost:8765/#lab/linux-web) | 입문 | `curl`과 `ss`로 웹 서비스 장애 복구 |
-| 31 | [DNS 이름 없음과 무응답 구별하기](http://localhost:8765/#lab/lab25-dns-evidence) | 입문 | NXDOMAIN 응답과 응답 없는 질의를 구별 |
-| 32 | [Ping은 되는데 웹페이지가 안 열려요 (시연)](http://localhost:8765/#lab/free-demo-web) | 기초 | 웹 서비스 상태에 따른 접속 결과 비교 |
-| 33 | [종합 장애 해결](http://localhost:8765/#lab/lab11-troubleshooting) | 기초 | 두 가지 업무 신고를 진단하고 복구 |
+| 21 | [연결이 안 되는 이유 찾기](http://localhost:8765/#lab/lab3-troubleshooting) | 기초 | LED, IP 설정, Ping 순서로 점검 |
+| 22 | [같은 스위치인데 한 PC만 외부에 못 나가요](http://localhost:8765/#lab/lab21-gateway-comparison) | 기초 | 정상 PC와 비교해 게이트웨이 복구 |
+| 23 | [서로 다른 마스크로 응답이 돌아오지 않아요](http://localhost:8765/#lab/lab22-asymmetric-masks) | 입문 | 요청과 응답이 서로 다른 마스크를 적용하는 경우 확인 |
+| 24 | [랜선이 꽂혀도 스위치 포트가 꺼져 있어요](http://localhost:8765/#lab/lab23-disabled-port) | 입문 | 관리자가 비활성화한 포트를 찾아 복구 |
+| 25 | [구성도와 실제 연결이 달라요 (CDP, LLDP)](http://localhost:8765/#lab/lab12-cdp-lldp) | 입문 | 인접 장비 출력으로 문서에 적힌 포트 확인 |
+| 26 | [링크는 켜져 있는데 느려요 (속도, 듀플렉스)](http://localhost:8765/#lab/lab13-speed-duplex) | 입문 | 속도, 듀플렉스, 오류 카운터 비교 |
+| 27 | [회의실 Wi-Fi만 자꾸 끊겨요 (2.4GHz 채널)](http://localhost:8765/#lab/lab19-wireless-channel) | 중급 | 겹치지 않는 무선 채널 선택 |
+| 28 | [로그 순서가 이상해요 (NTP, Syslog)](http://localhost:8765/#lab/lab20-ntp-syslog) | 중급 | 시계를 맞추고 로그 순서 확인 |
+| 29 | [처음 Ping을 보내면 왜 ARP가 먼저 보일까요?](http://localhost:8765/#lab/pcap-arp) | 입문 | 캡처에서 ARP 요청과 응답 찾기 |
+| 30 | [Ping은 되는데 웹페이지가 안 열려요 (패킷 분석)](http://localhost:8765/#lab/pcap-web) | 중급 | ICMP 응답과 TCP SYN, RST 비교 |
+| 31 | [터미널에서 파일 찾기](http://localhost:8765/#lab/linux-files) | 기초 | `pwd`, `ls`, `cd`, `cat`, `grep`으로 업무 메모 찾기 |
+| 32 | [리눅스 PC의 네트워크 상태 확인하기](http://localhost:8765/#lab/linux-net) | 기초 | IP 주소, 경로와 링크 상태 확인 |
+| 33 | [Ping은 되는데 웹페이지가 안 열려요 (리눅스)](http://localhost:8765/#lab/linux-web) | 입문 | `curl`과 `ss`로 웹 서비스 장애 복구 |
+| 34 | [DNS 이름 없음과 무응답 구별하기](http://localhost:8765/#lab/lab25-dns-evidence) | 입문 | NXDOMAIN 응답과 응답 없는 질의를 구별 |
+| 35 | [Ping은 되는데 웹페이지가 안 열려요 (시연)](http://localhost:8765/#lab/free-demo-web) | 기초 | 웹 서비스 상태에 따른 접속 결과 비교 |
+| 36 | [종합 장애 해결](http://localhost:8765/#lab/lab11-troubleshooting) | 기초 | 두 가지 업무 신고를 진단하고 복구 |
+| 37 | [본사로 가는 주 회선이 끊겼어요](http://localhost:8765/#lab/office-backup-route) | 중급 | 관리 거리와 주 회선 단절 전후 전달 경로 비교 |
+| 38 | [작은 Ping은 되는데 큰 Ping은 안 돼요](http://localhost:8765/#lab/office-path-mtu) | 중급 | DF Ping과 ICMP 다음 홉 MTU로 크기 제한 진단 |
+| 39 | [서버 자신은 웹에 접속하는데 직원 PC는 못 해요](http://localhost:8765/#lab/office-local-web) | 입문 | 루프백 수신과 사내 IP 수신 비교 |
 
 <br>
 
@@ -167,7 +173,7 @@ macOS나 Linux에서 `python` 명령이 없으면 `python3 -m http.server 8765`�
 
 **단계별 실습**에서 **CCNA 실습만**을 선택하면 관련 실습을 모아 볼 수 있습니다. 각 실습 안내 맨 아래의 **CCNA 200-301 시험 범위 연결**을 펼치면 시험 항목 번호가 표시됩니다. [시험 범위 대응표](CCNA_MAP.md)의 예전 실습 번호는 화면의 추천 순서와 다를 수 있으므로 제목을 기준으로 찾으세요.
 
-**복습 (새 장애)** 버튼은 7번, 13~16번, 22~30번 실습에 있습니다. 복습 완료 기록은 일반 완료 기록과 함께 표시됩니다.
+**복습 (새 장애)** 버튼은 8번, 15~18번, 25~33번 실습에 있습니다. 복습 완료 기록은 일반 완료 기록과 함께 표시됩니다.
 
 ---
 
@@ -197,7 +203,7 @@ node checks/practice_test.js .
 |---|---|
 | `index.html`, `app.js` | 화면, 3D 작업대, 장비 조작, 진행 및 메모 저장 |
 | `curriculum.js` | 앱에서 표시하는 네 단계와 실습 추천 순서 |
-| `labs.js`, `labs-ccna.js`, `labs-practice.js` | 실습 상황, 단계, 판정, 힌트 |
+| `labs.js`, `labs-ccna.js`, `labs-practice.js`, `labs-office.js` | 실습 상황, 단계, 판정, 힌트 |
 | `engine.js` | 링크, IP, VLAN, 라우팅, DHCP, DNS, NAT와 가상 콘솔 명령 |
 | `freelab.js`, `capture.js`, `linux.js` | 자유 실습실, 패킷 캡처, 리눅스 명령 시뮬레이션 |
 | `diagrams.js`, `diagram-view.js` | 회사 구성도와 시나리오 화면 |
@@ -211,5 +217,5 @@ node checks/practice_test.js .
 - 회사 구성도는 시나리오에 정의된 경로를 따라가며, 구성도 체크리스트는 새로고침하면 초기화됩니다.
 - 자유 실습실의 구성도 복제는 소규모 사무실을 지원합니다. 무선 AP와 노트북은 자유 실습실에서 추가할 수 없습니다.
 - 패킷 캡처는 `tracert`의 TTL별 패킷과 TCP FIN을 표시하지 않습니다. 리눅스의 `grep`은 문자열 검색을 지원하고, 파이프 뒤에 사용할 수 있는 명령은 `grep`입니다.
-- VM 브리지와 NAT 비교, 컨테이너 포트 확인, Python 가상 환경, 예비 경로 전환, MTU, 동적 NAT 풀은 향후 실습 주제입니다.
+- VM 브리지와 NAT 비교, 컨테이너 포트 확인, Python 가상 환경, 동적 NAT 풀은 향후 실습 주제입니다. 예비 경로 실습은 물리 링크가 끊겼을 때를 다루며, MTU 실습은 IPv4 DF 패킷에 초점을 맞춥니다. VLAN 간 라우팅 실습은 VLAN별 물리 포트를 사용하는 구성입니다.
 - 실행은 로컬 서버 기준입니다.

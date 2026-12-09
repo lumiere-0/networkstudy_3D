@@ -427,7 +427,7 @@ const LinuxLab = (() => {
     }
     const code = result.stop?.code ?? 'unknown';
     let kind = 'timeout';
-    if (code === 'service-off' || code === 'no-web-service') kind = 'refused';
+    if (['service-off', 'no-web-service', 'not-listening-address'].includes(code)) kind = 'refused';
     else if (LOCAL_FAILURES.has(code) || code === 'no-gateway') kind = 'unreachable';
     record(world, deviceId, shell, 'curl', { target: target.address, result: kind, code });
     if (kind === 'refused') return failure([`curl: (7) Failed to connect to ${host} port 80 after 1 ms: Connection refused`]);
@@ -438,7 +438,7 @@ const LinuxLab = (() => {
   function listeningPorts(world, deviceId) {
     const web = world.devices[deviceId].services?.web;
     const ports = [{ port: 22, name: 'ssh', process: 'sshd', pid: 640, backlog: 128 }];
-    if (web && web.running !== false) ports.push({ port: 80, name: 'http', process: 'nginx', pid: 812, backlog: 511 });
+    if (web && web.running !== false) ports.push({ port: 80, name: 'http', process: 'nginx', pid: 812, backlog: 511, address: web.listenAddress });
     return ports;
   }
 
@@ -454,14 +454,14 @@ const LinuxLab = (() => {
     const withNetid = !flags.has('t');
     const header = `${withNetid ? 'Netid '.padEnd(7) : ''}${'State'.padEnd(8)}${'Recv-Q'.padEnd(8)}${'Send-Q'.padEnd(8)}${'Local Address:Port'.padStart(20)}  ${'Peer Address:Port'.padEnd(19)}Process`;
     const rows = ports.map(item => {
-      const local = `0.0.0.0:${flags.has('n') ? item.port : item.name}`;
+      const local = `${item.address ?? '0.0.0.0'}:${flags.has('n') ? item.port : item.name}`;
       const process = flags.has('p') && sudo ? `users:(("${item.process}",pid=${item.pid},fd=6))` : '';
       return `${withNetid ? 'tcp'.padEnd(7) : ''}${'LISTEN'.padEnd(8)}${'0'.padEnd(8)}${String(item.backlog).padEnd(8)}${local.padStart(20)}  ${'0.0.0.0:*'.padEnd(19)}${process}`;
     });
     const notes = [];
     if (!showListening) notes.push('(지금 연결된 TCP 연결이 없습니다. -l 을 붙이면 연결을 기다리는 LISTEN 포트가 보입니다. 예) ss -ltn)');
     if (flags.has('p') && !sudo) notes.push('(다른 사용자의 프로세스 이름은 sudo 를 붙여야 보입니다. 예) sudo ss -ltnp)');
-    record(world, deviceId, shell, 'ss', { listening: ports.map(item => item.port), listen: showListening });
+    record(world, deviceId, shell, 'ss', { listening: ports.map(item => item.port), webAddress: ports.find(item => item.port === 80)?.address ?? null, listen: showListening });
     return output([header, ...rows, ...notes]);
   }
 
@@ -509,6 +509,15 @@ const LinuxLab = (() => {
       case 'ping': return commandPing(world, deviceId, shell, rest);
       case 'curl': return commandCurl(world, deviceId, shell, rest);
       case 'ss': return commandSs(world, deviceId, shell, rest, sudo);
+      case 'web-bind': {
+        const device = world.devices[deviceId];
+        const [address] = rest;
+        if (!sudo || !device.services?.web || rest.length !== 1 || !['0.0.0.0', '127.0.0.1', device.ip.address].includes(address)) {
+          return failure(['실습용 사용법: sudo web-bind <서버 IPv4 또는 0.0.0.0>']);
+        }
+        device.services.web.listenAddress = address;
+        return output([`웹 서비스 수신 주소: ${address}:80`]);
+      }
       case 'systemctl': return commandSystemctl(world, deviceId, shell, rest, sudo);
       default: {
         const hint = FOREIGN_HINTS[name.toLowerCase()];

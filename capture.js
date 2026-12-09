@@ -94,7 +94,7 @@ const PacketLab = (() => {
     if (packet.dns) return `Standard query${packet.dns.response ? ' response' : ''} A ${packet.dns.name}${packet.dns.rcode === 3 ? ' NXDOMAIN' : packet.dns.address ? ` → ${packet.dns.address}` : ''}`;
     if (packet.icmp) {
       const { type, identifier, sequence } = packet.icmp;
-      if (type === 3) return 'Destination unreachable (Network unreachable)';
+      if (type === 3) return packet.icmp.code === 4 ? 'Fragmentation needed (DF set)' : 'Destination unreachable (Network unreachable)';
       return `${ICMP_TYPE_NAMES[type]}  id=${hex(identifier ?? 1, 4)}, seq=${sequence ?? 1}/${(sequence ?? 1) * 256}, ttl=${packet.ip.ttl}`;
     }
     if (packet.tcp) {
@@ -162,7 +162,8 @@ const PacketLab = (() => {
       const icmp = packet.icmp;
       const fields = [
         field('icmp.type', '종류 (Type)', icmp.type, `${icmp.type} (${ICMP_TYPE_NAMES[icmp.type]})`),
-        field('icmp.code', '코드 (Code)', icmp.code, icmp.type === 3 ? `${icmp.code} (Network unreachable: 라우터에 경로가 없음)` : String(icmp.code)),
+        field('icmp.code', '코드 (Code)', icmp.code, icmp.code === 4 && icmp.type === 3 ? '4 (Fragmentation needed)' : icmp.type === 3 ? `${icmp.code} (Network unreachable: 라우터에 경로가 없음)` : String(icmp.code)),
+        ...(icmp.nextHopMtu ? [field('icmp.mtu', '다음 홉 MTU', icmp.nextHopMtu)] : []),
       ];
       if (icmp.identifier !== null) fields.push(field('icmp.ident', '식별자 (Identifier)', icmp.identifier, `${icmp.identifier} (${hex(icmp.identifier, 4)})`));
       if (icmp.sequence !== null) fields.push(field('icmp.seq', '순번 (Sequence)', icmp.sequence));

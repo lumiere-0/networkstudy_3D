@@ -5,19 +5,19 @@ const path = require('node:path');
 const vm = require('node:vm');
 
 const folder = process.argv[2] ?? '..';
-const sandbox = vm.createContext({ console });
-for (const file of ['labs.js', 'labs-ccna.js', 'engine.js', 'freelab.js', 'capture.js', 'linux.js', 'labs-practice.js', 'curriculum.js']) {
+const sandbox = vm.createContext({ console, TextEncoder });
+for (const file of ['labs.js', 'labs-ccna.js', 'engine.js', 'freelab.js', 'capture.js', 'linux.js', 'labs-practice.js', 'labs-office.js', 'curriculum.js']) {
   vm.runInContext(fs.readFileSync(path.join(folder, file), 'utf8'), sandbox, { filename: file });
 }
 const { E, F, P, L, labs, course } = vm.runInContext('({ E: NetEngine, F: FreeLab, P: PacketLab, L: LinuxLab, labs: LAB_DEFINITIONS, course: courseGroups(LAB_DEFINITIONS) })', sandbox);
 const orderedIds = course.flatMap(section => section.labs.map(lab => lab.id));
 assert.equal(orderedIds[0], 'lab1-cabling');
-assert.equal(orderedIds[1], 'lab2-ip-ping');
+assert.equal(orderedIds[1], 'office-patch-panel');
 assert.equal(new Set(orderedIds).size, orderedIds.length);
 assert.equal(JSON.stringify([...orderedIds].sort()), JSON.stringify(labs.filter(lab => lab.steps.length).map(lab => lab.id).sort()));
 
 function practice(number) {
-  const lab = labs.find(item => item.number === number);
+  const lab = labs.find(item => item.number === number || item.id === number);
   const start = () => lab.free ? F.createStartWorld(lab.start) : E.startLabWorld(lab);
   const world = start();
   if (lab.packet) P.ensureCapture(world, lab);
@@ -159,5 +159,93 @@ function practice(number) {
   F.setWebService(world, 'web', false);
   assert.equal(E.browse(world, 'web', '198.51.100.20').errorCode, 'ERR_CONNECTION_REFUSED');
   assert.equal(E.browse(world, 'pc1', '192.168.0.11').errorCode, 'ERR_CONNECTION_REFUSED');
+}
+{
+  const h = practice('office-patch-panel');
+  const send = () => h.cmd('pcA', 'ping -n 1 192.168.10.20');
+  assert.equal(E.deviceHasLink(h.world, 'pcA'), false);
+  for (const deviceId of ['wall', 'panel']) h.act(E.recordEvent)(h.world, 'inspect', { deviceId });
+  send();
+  h.step(1);
+  send();
+  h.step(1);
+  assert.ok(h.act(E.plugCable)(h.world, 'cable3', 1, 'sw1', 'Fa0/1').ok);
+  assert.ok(E.deviceHasLink(h.world, 'pcA'));
+  assert.match(send(), /0% 손실/);
+  assert.ok(h.world.lastTrace.frames.some(frame => frame.kind === 'request' && frame.trail.some(link => link.from.deviceId === 'panel')));
+  h.reset(world => assert.equal(E.deviceHasLink(world, 'pcA'), false));
+}
+{
+  const h = practice('office-dhcp-full');
+  assert.match(h.cli('r1', 'show ip dhcp pool'), /Leased: 1/);
+  assert.match(h.cli('r1', 'show ip dhcp binding'), /192.168.10.2/);
+  assert.match(h.cmd('pcB', 'ipconfig /all'), /169\.254/);
+  h.step(1);
+  h.cmd('pcB', 'ipconfig /renew');
+  h.step(1);
+  h.cli('r1', 'enable', 'configure terminal', 'ip dhcp pool OFFICE', 'network 192.168.10.0 255.255.255.248');
+  h.cmd('pcA', 'ipconfig /renew');
+  h.cmd('pcB', 'ipconfig /renew');
+  assert.match(h.cmd('pcB', 'ping -n 1 192.168.10.1'), /0% 손실/);
+  h.reset(world => assert.equal(world.devices.pcB.ip.apipa, true));
+}
+{
+  const h = practice('office-vlan-gateway');
+  h.cli('sw1', 'show vlan brief');
+  assert.match(h.cli('r1', 'show ip interface brief'), /GigabitEthernet0\/1\s+unassigned/);
+  h.cmd('pcB', 'ping -n 1 192.168.20.30');
+  h.cmd('pcB', 'ping -n 1 192.168.10.10');
+  h.step(1);
+  h.cmd('pcA', 'ping -n 1 192.168.20.20');
+  h.step(1);
+  h.cli('r1', 'enable', 'configure terminal', 'interface Gi0/1', 'ip address 192.168.20.1 255.255.255.0');
+  h.cmd('pcA', 'ping -n 1 192.168.20.20');
+  h.step(1);
+  h.cmd('pcB', 'ping -n 1 192.168.10.10');
+  h.reset(world => assert.equal(world.devices.r1.routerConfig.interfaces['Gi0/1'].address, ''));
+}
+{
+  const h = practice('office-backup-route');
+  assert.match(h.cli('r1', 'show ip route 192.168.20.20'), /10\.0\.1\.2/);
+  h.cmd('pcA', 'ping -n 1 192.168.20.20');
+  h.act(E.recordEvent)(h.world, 'view-diagram', E.diagramViewDetail(h.world));
+  h.step(1);
+  h.act(E.unplugCable)(h.world, 'cable3', 1);
+  assert.match(h.cmd('pcA', 'ping -n 1 192.168.20.20'), /연결할 수 없습니다/);
+  h.step(1);
+  h.cli('r1', 'enable', 'configure terminal', 'ip route 192.168.20.0 255.255.255.0 10.0.2.2 20', 'end');
+  assert.match(h.cli('r1', 'show ip route'), /\[20\/0\] via 10\.0\.2\.2/);
+  assert.match(h.cmd('pcA', 'ping -n 1 192.168.20.20'), /0% 손실/);
+  h.reset(world => assert.ok(E.isLinkUp(world, 'r1', 'Gi0/1')));
+}
+{
+  const h = practice('office-path-mtu');
+  h.act(P.startCapture)(h.world, labs.find(lab => lab.id === 'office-path-mtu'));
+  assert.match(h.cmd('pc1', 'ping -n 1 -f -l 1000 198.51.100.20'), /0% 손실/);
+  assert.match(h.cmd('pc1', 'ping -n 1 -f -l 1300 198.51.100.20'), /다음 홉 MTU 1200/);
+  h.act(P.stopCapture)(h.world);
+  h.step(0);
+  const notice = h.world.capture.packets.find(packet => packet.icmp?.code === 4);
+  assert.equal(notice.icmp.nextHopMtu, 1200);
+  h.act(P.chooseField)(h.world, notice.number, 'icmp.mtu');
+  h.step(1);
+  h.cmd('pc1', 'ping -n 1 -f -l 1173 198.51.100.20');
+  h.step(1);
+  assert.match(h.cmd('pc1', 'ping -n 1 -f -l 1172 198.51.100.20'), /0% 손실/);
+  h.reset(world => assert.equal(world.devices.r1.routerConfig.interfaces['Gi0/1'].mtu, 1200));
+}
+{
+  const h = practice('office-local-web');
+  assert.match(h.cmd('web', 'curl -I http://127.0.0.1'), /200 OK/);
+  assert.match(h.cmd('web', 'ss -ltn'), /127\.0\.0\.1:80/);
+  assert.match(h.cmd('pc1', 'curl -I http://192.168.0.80'), /Connection refused/);
+  h.step(1);
+  h.cmd('web', 'web-bind 192.168.0.80');
+  h.step(1);
+  assert.equal(E.browse(h.world, 'pc1', '192.168.0.80').success, false);
+  h.cmd('web', 'sudo web-bind 192.168.0.80');
+  assert.match(h.cmd('web', 'ss -ltn'), /192\.168\.0\.80:80/);
+  assert.match(h.cmd('pc1', 'curl -I http://192.168.0.80'), /200 OK/);
+  h.reset(world => assert.equal(world.devices.web.services.web.listenAddress, '127.0.0.1'));
 }
 console.log('PRACTICE ALL OK');

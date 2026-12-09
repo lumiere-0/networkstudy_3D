@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>3D 네트워크 실습실</title>
+<title>Network laboratory</title>
 <style>
 /* VOICE: 학원 실습실 조교처럼 차분하고 친절함, 한 번에 한 가지 행동만 안내함
    IDEA: 실무 계측 장비와 패킷 분석 도구처럼 정보 밀도가 높고 정돈된 작업 화면
@@ -26,7 +26,7 @@
   --bad:light-dark(#b3261e,#ff8a80);--bad-soft:light-dark(#f5e2e0,#3a2321);
   --hint:var(--panel-soft);--hint-line:var(--line);
   --r1:2px;
-  --s1:4px;--s2:8px;--s3:12px;--s4:16px;
+  --s1:6px;--s2:10px;--s3:16px;--s4:24px;
   --control-h:28px;--control-h-s:24px;
   --font-ui:system-ui,-apple-system,"Segoe UI","Malgun Gothic","Apple SD Gothic Neo",sans-serif;
   --font-mono:ui-monospace,"Cascadia Mono",Consolas,"D2Coding","Courier New",monospace;
@@ -34,7 +34,9 @@
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 [hidden]{display:none!important}
-body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.5 var(--font-ui);overflow-x:clip}
+body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.65 var(--font-ui);overflow-x:clip;word-break:keep-all;overflow-wrap:break-word}
+/* 한글은 어절 단위로 줄을 바꾸고, 마지막 줄에 한두 글자만 남지 않게 함 */
+p,li,dt,dd,h2,h3,h4,small,summary,label{text-wrap:pretty}
 button,input,select,textarea{font:inherit;color:inherit}
 button{cursor:pointer;border:1px solid var(--line-strong);background:var(--panel);border-radius:var(--r1);padding:2px var(--s2);min-height:var(--control-h);line-height:1.4;transition:background-color var(--dur),color var(--dur)}
 button:hover{background:var(--panel-soft)}
@@ -63,12 +65,12 @@ code{font-family:var(--font-mono);font-size:inherit;background:var(--panel-soft)
 
 /* ---------- 지금 할 일 ---------- */
 .action-card{position:absolute;top:var(--s2);left:var(--s2);width:min(440px,calc(100% - 140px));max-height:calc(100% - 16px);overflow-y:auto;background:var(--panel);border:1px solid var(--line-strong);border-radius:0;padding:var(--s2) var(--s3)}
-.card-label{margin:0 0 2px;font-size:12px;color:var(--muted);font-weight:700}
-.instruction{margin:0 0 var(--s2);font-size:14px;line-height:1.55}
+.card-label{margin:0 0 var(--s1);font-size:12px;color:var(--muted);font-weight:700}
+.instruction{margin:0 0 var(--s3);font-size:15px;line-height:1.7}
 .hint-row{display:flex;flex-wrap:wrap;gap:var(--s1)}
-.hint-text{margin:var(--s2) 0 0;padding:6px var(--s2);background:var(--panel-soft);border:1px solid var(--line);border-left:2px solid var(--line-strong);font-size:13px}
+.hint-text{margin:var(--s2) 0 0;padding:var(--s2) var(--s3);background:var(--panel-soft);border:1px solid var(--line);border-left:2px solid var(--line-strong);font-size:13px}
 .hint-text b{display:block;font-size:12px}
-.just-done{margin:0 0 var(--s2);padding:6px var(--s2);background:var(--panel-soft);border:1px solid var(--line);font-size:13px}
+.just-done{margin:0 0 var(--s3);padding:var(--s2) var(--s3);background:var(--panel-soft);border:1px solid var(--line);font-size:13px}
 .just-done summary{cursor:pointer;font-weight:600}
 .just-done p{margin:var(--s1) 0 0}
 
@@ -97,35 +99,35 @@ code{font-family:var(--font-mono);font-size:inherit;background:var(--panel-soft)
 .tabs button{flex:1;border:0;border-right:1px solid var(--line);border-radius:0;background:none;border-bottom:2px solid transparent;min-height:var(--control-h);font-size:13px;color:var(--muted)}
 .tabs button:last-child{border-right:0}
 .tabs button[aria-selected=true]{background:var(--panel);border-bottom-color:var(--accent);color:var(--ink);font-weight:600}
-.tab-body{flex:1;overflow-y:auto;padding:var(--s2) var(--s3) var(--s4)}
-.tab-body h2{font-size:16px;line-height:1.3;margin:0 0 var(--s1)}
-.tab-body h3{font-size:12px;font-weight:700;color:var(--muted);margin:var(--s3) 0 var(--s1);padding-bottom:2px;border-bottom:1px solid var(--line)}
-.goal{margin:0 0 var(--s2);color:var(--muted)}
-.terms{border:1px solid var(--line);border-radius:0;padding:6px var(--s2);background:var(--panel-soft)}
+.tab-body{flex:1;overflow-y:auto;padding:var(--s3) var(--s3) var(--s4)}
+.tab-body h2{font-size:19px;line-height:1.35;margin:2px 0 var(--s2)}
+.tab-body h3{font-size:12px;font-weight:700;color:var(--muted);margin:var(--s4) 0 var(--s2);padding-bottom:var(--s1);border-bottom:1px solid var(--line)}
+.goal{margin:0 0 var(--s3);color:var(--muted)}
+.terms{margin-top:var(--s3);border:1px solid var(--line);border-radius:0;padding:var(--s2) var(--s3);background:var(--panel-soft)}
 .terms summary{cursor:pointer;font-weight:600}
-.terms dl{margin:6px 0 0;font-size:13px}.terms dt{font-weight:700;margin-top:6px}.terms dt span{font-weight:400;color:var(--muted)}.terms dd{margin:0}
+.terms dl{margin:var(--s2) 0 0;font-size:13px}.terms dt{font-weight:700;margin-top:var(--s3)}.terms dt span{font-weight:400;color:var(--muted)}.terms dd{margin:0}
 .status-list{list-style:none;margin:0;padding:0;display:grid;font-size:13px;border-top:1px solid var(--line)}
-.status-list li{display:flex;gap:var(--s2);align-items:baseline;padding:var(--s1) 2px;border-bottom:1px solid var(--line)}
+.status-list li{display:flex;gap:var(--s2);align-items:baseline;padding:var(--s2) 2px;border-bottom:1px solid var(--line)}
 .status-list small{display:block;color:var(--muted);font-size:12px}
 .steps{list-style:none;margin:0;padding:0;display:grid;border-top:1px solid var(--line)}
-.steps li{display:grid;grid-template-columns:20px minmax(0,1fr);gap:var(--s2);padding:5px var(--s1);border-bottom:1px solid var(--line);font-size:13px}
+.steps li{display:grid;grid-template-columns:20px minmax(0,1fr);gap:var(--s2);padding:var(--s2) var(--s1);border-bottom:1px solid var(--line);font-size:13px}
 .steps li.current{background:var(--accent-soft);border-left:2px solid var(--accent);padding-left:2px}
 .steps li.pending{color:var(--muted)}
 .mark{width:18px;height:18px;border-radius:0;border:1px solid var(--line-strong);background:var(--surface);display:grid;place-items:center;font:700 12px/1 var(--font-mono);color:var(--muted)}
 .done .mark{background:var(--ink);border-color:var(--ink);color:var(--surface)}
 .current .mark{border-color:var(--accent);color:var(--accent)}
 .why{margin:var(--s1) 0 0;color:var(--muted)}.why b{color:var(--ink)}
-.summary{margin-top:var(--s3);padding:var(--s2) 10px;border:1px solid var(--line);border-left:2px solid var(--ink);background:var(--panel-soft)}
+.summary{margin-top:var(--s3);padding:var(--s2) var(--s3);border:1px solid var(--line);border-left:2px solid var(--ink);background:var(--panel-soft)}
 .summary p{margin:2px 0 var(--s2)}
 .panel-actions{display:flex;flex-wrap:wrap;gap:var(--s1);margin-top:var(--s3)}
 
 /* ---------- 장비 목록 ---------- */
-.device-block{border-bottom:1px solid var(--line);padding:var(--s2) 0;margin:0;background:transparent}
+.device-block{border-bottom:1px solid var(--line);padding:var(--s3) 0;margin:0;background:transparent}
 .device-block h3{margin:0 0 2px;padding:0;border:0;font-size:14px;color:var(--ink)}
 .device-block .muted{margin:0 0 6px;color:var(--muted);font-size:12px}
 .button-row{display:flex;flex-wrap:wrap;gap:var(--s1);margin-bottom:6px}
 .port-table{width:100%;border-collapse:collapse;font-size:13px}
-.port-table td{padding:2px var(--s1);border-top:1px solid var(--line);vertical-align:middle}
+.port-table td{padding:var(--s1);border-top:1px solid var(--line);vertical-align:middle}
 .port-table td:first-child{white-space:nowrap;font-family:var(--font-mono)}
 .port-table td:last-child{text-align:right;white-space:nowrap}
 .port-name{display:inline-flex;gap:6px;align-items:center}
@@ -161,7 +163,7 @@ code{font-family:var(--font-mono);font-size:inherit;background:var(--panel-soft)
 .browser-page .muted{color:var(--muted);margin:0}
 .web-page h4{margin:0 0 6px;font-size:16px;color:var(--ink)}.web-page p{margin:0 0 var(--s2)}.web-page small{color:var(--muted)}
 .web-error h4{margin:0 0 6px;font-size:16px}.web-error p{margin:0 0 var(--s2);color:var(--muted)}
-.quiz-question{margin:0 0 6px;padding:6px var(--s2);border:1px solid var(--line);border-left:2px solid var(--line-strong);background:var(--panel-soft);border-radius:0}
+.quiz-question{margin:0 0 var(--s2);padding:var(--s2) var(--s3);border:1px solid var(--line);border-left:2px solid var(--line-strong);background:var(--panel-soft);border-radius:0}
 .quiz-question b{display:block;font-size:12px;color:var(--muted)}
 .quiz-options{display:flex;flex-wrap:wrap;gap:var(--s1);margin-bottom:var(--s2)}
 .quiz-options button{font-family:var(--font-mono);font-size:13px}
@@ -231,8 +233,8 @@ code{font-family:var(--font-mono);font-size:inherit;background:var(--panel-soft)
 #diagram-svg .node-address{font-size:14px;fill:var(--muted);font-family:var(--font-mono);paint-order:stroke;stroke:var(--panel-soft);stroke-width:4px}
 #diagram-svg .off-badge{font-size:14px;font-weight:700;fill:var(--bad)}
 .diagram-step{width:min(380px,calc(100% - 140px));max-height:calc(100% - 140px)}
-.diagram-step h3{margin:2px 0 var(--s1);font-size:16px}.diagram-step p{margin:0 0 6px}
-.diagram-card h4{margin:var(--s2) 0 2px;font-size:13px;color:var(--ink)}
+.diagram-step h3{margin:2px 0 var(--s2);font-size:17px}.diagram-step p{margin:0 0 var(--s2)}
+.diagram-card h4{margin:var(--s3) 0 var(--s1);font-size:13px;color:var(--ink)}
 .diagram-card{max-height:48%}
 .phase{display:inline-block;font-weight:700;font-size:13px;margin:0}
 .phase.request{color:var(--request)}.phase.response{color:var(--response)}.phase.fail,.phase.blocked{color:var(--bad)}
@@ -243,10 +245,10 @@ code{font-family:var(--font-mono);font-size:inherit;background:var(--panel-soft)
 .link-button{border:0;background:none;padding:0;min-height:var(--control-h-s);color:var(--ink);text-decoration:underline;text-align:left}
 .state-line{padding:6px var(--s2);border:1px solid var(--line);border-radius:0;background:var(--panel-soft);font-size:13px}.state-line.bad{background:var(--bad-soft)}
 .state-line button{margin-left:6px}
-.flow-list{display:grid;gap:2px}
+.flow-list{display:grid;gap:var(--s1)}
 .flow-button{display:grid;text-align:left;gap:0}.flow-button small{color:var(--muted)}
 .flow-button[aria-pressed=true]{border-color:var(--accent);background:var(--accent-soft)}
-.trace-list{margin:0;padding-left:var(--s4);display:grid;gap:2px;font-size:13px}
+.trace-list{margin:0;padding-left:var(--s4);display:grid;gap:var(--s1);font-size:13px}
 .trace-list li.current{font-weight:700}
 .legend{font-weight:700}.legend.request{color:var(--request)}.legend.response{color:var(--response)}
 #diagram-flows,#diagram-overview,#diagram-checklist{--request:#0f8a92;--response:#d9822b}
@@ -256,10 +258,10 @@ code{font-family:var(--font-mono);font-size:inherit;background:var(--panel-soft)
 .ok-text{color:var(--ink)}
 .card-head-row{display:flex;justify-content:space-between;align-items:center;gap:var(--s2);flex-wrap:wrap}
 .mode-toggle{display:flex;gap:0}.mode-toggle button{border-radius:0}.mode-toggle button+button{margin-left:-1px}.mode-toggle button[aria-pressed=true]{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
-.situation{margin:var(--s1) 0 10px;padding:6px var(--s2);border-radius:0;background:var(--panel-soft);border:1px solid var(--line);font-size:13px}
+.situation{margin:var(--s2) 0 var(--s3);padding:var(--s2) var(--s3);border-radius:0;background:var(--panel-soft);border:1px solid var(--line);font-size:13px}
 .situation b{display:block;font-size:12px;color:var(--muted)}
 .group-label{margin:0 0 2px;font-size:12px;color:var(--muted);font-weight:700}
-.cmd-guide{margin:0 0 var(--s2);padding:6px var(--s2);border:1px solid var(--line);border-radius:0;font-size:13px;background:var(--surface)}
+.cmd-guide{margin:0 0 var(--s3);padding:var(--s2) var(--s3);border:1px solid var(--line);border-radius:0;font-size:13px;background:var(--surface)}
 .cmd-guide p{margin:2px 0}.cmd-guide code{display:block;margin:var(--s1) 0;padding:var(--s1) 6px;border:1px solid var(--line-strong);border-radius:0;background:var(--ink);color:var(--surface);font:13px/1.4 var(--font-mono);white-space:pre-wrap}
 .os-badge{display:inline-block;padding:0 var(--s1);border:1px solid var(--line-strong);border-radius:var(--r1);background:var(--surface);font-size:12px;font-weight:600;color:var(--ink)}
 .pc-window>header{flex-wrap:wrap;row-gap:var(--s1)}.pc-window>header .os-badge,.pc-window>header button{white-space:nowrap}
@@ -307,7 +309,7 @@ code{font-family:var(--font-mono);font-size:inherit;background:var(--panel-soft)
 .free-form label.check{flex-direction:row;align-items:center;gap:6px;color:var(--ink)}
 .free-form select,.free-form input:not([type=checkbox]){font:inherit;font-size:14px;min-height:var(--control-h);padding:0 6px;border:1px solid var(--line-strong);border-radius:var(--r1);background:var(--surface);color:var(--ink);min-width:0}
 .free-list{list-style:none;margin:6px 0;padding:0;display:grid;border-top:1px solid var(--line)}
-.free-list li{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:2px var(--s2);padding:var(--s1) 2px;border-bottom:1px solid var(--line);border-radius:0}
+.free-list li{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:var(--s1) var(--s2);padding:var(--s2) 2px;border-bottom:1px solid var(--line);border-radius:0}
 .free-list li>div:first-child{min-width:0;flex:1 1 180px}
 .free-list small{display:block;color:var(--muted)}
 .free-list .button-row{margin:0}
@@ -389,7 +391,7 @@ code{font-family:var(--font-mono);font-size:inherit;background:var(--panel-soft)
 
 /* ---------- 단계별 실습: 표처럼 행 단위 목록 ---------- */
 .workbook{max-width:1120px;margin:auto;padding:var(--s3) var(--s3) var(--s4)}
-.workbook h2{margin:0 0 var(--s2);font-size:16px}
+.workbook h2{margin:0 0 var(--s3);font-size:19px}
 .workbook-toolbar,.workbook-progress{display:flex;align-items:center;flex-wrap:wrap;gap:var(--s2);justify-content:space-between}
 .workbook-progress p{margin:0}
 .workbook-toolbar label{display:flex;align-items:center;gap:6px;font-size:13px}
@@ -397,15 +399,15 @@ code{font-family:var(--font-mono);font-size:inherit;background:var(--panel-soft)
 /* ---------- 홈: 큰 히어로 대신 지금 할 실습 한 줄과 메뉴 표 ---------- */
 .theme-control select{font-size:13px}
 .home,.workbook{width:min(1080px,100%);padding:var(--s3);margin-inline:auto}
-.home-feature{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:var(--s3);background:var(--panel);border:1px solid var(--line-strong);padding:var(--s3);border-radius:0}
+.home-feature{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:var(--s3);background:var(--panel);border:1px solid var(--line-strong);padding:var(--s4);border-radius:0}
 .home-feature:has(.home-topology[hidden]){display:block}
 .home-feature #home-task{display:flex;align-items:center;justify-content:space-between;gap:var(--s2) var(--s4);flex-wrap:wrap}
-.home-feature h2{font-size:16px;line-height:1.3;margin:0 0 2px}
-.home-feature .home-step{margin:0 0 2px}
+.home-feature h2{font-size:19px;line-height:1.35;margin:0 0 var(--s1)}
+.home-feature .home-step{margin:0 0 var(--s1)}
 .home-feature .home-task-description{margin:0}
 .home-resume-action{font-weight:600;flex:none}
 #home-heading:focus,#workbook-heading:focus{outline:none}
-.home-feature .home-eyebrow{margin:0 0 2px;color:var(--muted);font-weight:700;font-size:12px}
+.home-feature .home-eyebrow{margin:0 0 var(--s1);color:var(--muted);font-weight:700;font-size:12px}
 .home-feature p{margin:0 0 var(--s2);max-width:70ch}
 .home-feature .home-step,.home-feature .home-level{color:var(--muted);font-size:13px}
 .home-feature button.primary{flex:none}
@@ -418,13 +420,13 @@ code{font-family:var(--font-mono);font-size:inherit;background:var(--panel-soft)
 .topology-switch{width:44px;height:16px;align-self:center;position:relative}
 .topology-switch::after{content:"";position:absolute;left:6px;right:6px;top:5px;border-top:4px dashed currentColor}
 .topology-wire{width:clamp(14px,3vw,40px);border-bottom:1px solid currentColor;align-self:flex-start;margin-top:12px}
-.home-menu{margin-top:var(--s3)}
-.home-menu h2{font-size:12px;font-weight:700;color:var(--muted);margin:0 0 var(--s1)}
+.home-menu{margin-top:var(--s4)}
+.home-menu h2{font-size:12px;font-weight:700;color:var(--muted);margin:0 0 var(--s2)}
 .home-destinations{display:grid;grid-template-columns:1fr;border:1px solid var(--line-strong);background:var(--surface)}
-.home-destinations button{display:grid;grid-template-columns:minmax(160px,220px) 1fr auto;column-gap:var(--s3);align-items:center;text-align:left;padding:var(--s1) var(--s2);border:0;border-bottom:1px solid var(--line);border-radius:0;background:transparent}
+.home-destinations button{display:grid;grid-template-columns:minmax(160px,220px) 1fr auto;column-gap:var(--s3);align-items:center;text-align:left;padding:var(--s3);border:0;border-bottom:1px solid var(--line);border-radius:0;background:transparent}
 .home-destinations button:last-child{border-bottom:0}
 .home-destinations button:hover{background:var(--panel-soft)}
-.home-destinations strong{font-size:14px}
+.home-destinations strong{font-size:15px}
 .home-destinations small{color:var(--muted);font-size:13px}
 .home-destinations span{color:var(--muted)}
 .workbook-toolbar p{margin:0}
@@ -432,32 +434,34 @@ code{font-family:var(--font-mono);font-size:inherit;background:var(--panel-soft)
 #workbook-list{margin-top:var(--s2);border:1px solid var(--line-strong);background:var(--surface)}
 .workbook-stage{border-bottom:1px solid var(--line);scroll-margin-top:var(--s4)}
 .workbook-stage:last-child{border-bottom:0}
-.workbook-stage summary{display:grid;grid-template-columns:16px 1fr auto;gap:6px;align-items:center;padding:var(--s1) var(--s2);cursor:pointer;list-style:none;background:var(--panel-soft)}
+.workbook-stage summary{display:grid;grid-template-columns:16px 1fr auto;gap:var(--s2);align-items:center;padding:var(--s2) var(--s3);cursor:pointer;list-style:none;background:var(--panel-soft)}
 .workbook-stage summary::-webkit-details-marker{display:none}
 .workbook-stage summary::before{content:"";width:6px;height:6px;border-right:1.5px solid var(--muted);border-bottom:1.5px solid var(--muted);transform:rotate(-45deg);margin-inline:2px 6px}
 .workbook-stage[open] summary::before{transform:rotate(45deg)}
 .workbook-stage summary:hover{background:var(--panel)}
-.workbook-stage summary strong{font-size:14px}
+.workbook-stage summary strong{font-size:16px}
 .workbook-stage summary small,.workbook-stage>p,.workbook-meta{color:var(--muted);font-size:12px}
-.workbook-stage>p{margin:0;padding:var(--s1) var(--s2) var(--s1) 30px;border-top:1px solid var(--line)}
-.workbook-list{margin:0;padding:0 var(--s2) 0 30px;list-style:none}
-.workbook-row{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:2px var(--s3);border-top:1px solid var(--line);padding:var(--s1) 0}
+.workbook-stage>p{margin:0;padding:var(--s2) var(--s3) var(--s2) 40px;border-top:1px solid var(--line)}
+.workbook-list{margin:0;padding:0 var(--s3) 0 40px;list-style:none}
+.workbook-row{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:2px var(--s3);border-top:1px solid var(--line);padding:var(--s3) 0}
 .workbook-row h4,.workbook-row p{margin:0}
-.workbook-row h4{font-size:14px;font-weight:600}
-.workbook-row p{font-size:13px;color:var(--muted)}
-.workbook-meta{display:flex;gap:0 var(--s3);flex-wrap:wrap;margin-top:0;font-family:var(--font-ui)}
+.workbook-row h4{font-size:16px;font-weight:700;line-height:1.4;margin-bottom:var(--s1)}
+.workbook-row p{font-size:13px;color:var(--muted);line-height:1.6}
+.workbook-meta{display:flex;gap:0 var(--s3);flex-wrap:wrap;margin-top:var(--s1);font-family:var(--font-ui)}
 .ccna-tag{color:var(--ink);font-weight:700}
 .next-lab-name{display:block;font-size:13px}
 
 /* ---------- 3D 실습 작업대: 고정 사이드바와 하단 상태 막대 ---------- */
-#lab-page{color-scheme:light;grid-template-areas:"stage divider task" "stage divider panel";grid-template-columns:minmax(0,1fr) 6px clamp(300px,var(--lab-panel-width,420px),calc(100% - 332px));grid-template-rows:auto minmax(0,1fr);height:calc(100dvh - var(--header-height,37px));background:var(--panel)}
-#lab-page .action-card{grid-area:task;position:static;width:auto;max-height:38vh;border-radius:0;border-width:0 0 1px 0}
+#lab-page{color-scheme:light;grid-template-areas:"stage divider task" "stage divider panel";grid-template-columns:minmax(0,1fr) 6px clamp(300px,var(--panel-width,420px),calc(100% - 332px));grid-template-rows:auto minmax(0,1fr);height:calc(100dvh - var(--header-height,37px));background:var(--panel)}
+#lab-page .action-card{grid-area:task;position:static;width:auto;max-height:46vh;border-radius:0;border-width:0 0 1px 0}
 #lab-page .lab-panel{grid-area:panel;overflow:hidden;border-left:0}
 .lab-divider{grid-area:divider;display:grid;place-items:center;background:var(--panel-soft);border-inline:1px solid var(--line-strong);cursor:col-resize;touch-action:none;user-select:none}
 .lab-divider::after{content:"";width:2px;height:24px;background:var(--line-strong)}
-.lab-divider:hover,.lab-divider:focus-visible,#lab-page.is-resizing .lab-divider{background:var(--accent-soft)}
-#lab-page.is-resizing{cursor:col-resize;user-select:none}
-#lab-page.is-resizing #scene{pointer-events:none}
+.lab-divider:hover,.lab-divider:focus-visible,.is-resizing .lab-divider{background:var(--accent-soft)}
+.is-resizing{cursor:col-resize;user-select:none}
+.is-resizing #scene,.is-resizing #diagram-svg{pointer-events:none}
+#diagram-page{grid-template-columns:minmax(0,1fr) 6px clamp(300px,var(--panel-width,380px),calc(100% - 332px))}
+#diagram-page .lab-divider{grid-area:auto}
 .workbench{grid-area:stage;display:grid;grid-template-rows:minmax(0,1fr) auto;min-height:0;background:var(--panel-soft)}
 #scene{background:#a3a3a3}
 .lab-note-toggle{position:absolute;left:var(--s2);bottom:var(--s2);z-index:4;display:inline-flex;align-items:center;gap:var(--s1);font-size:13px}
@@ -474,7 +478,7 @@ code{font-family:var(--font-mono);font-size:inherit;background:var(--panel-soft)
 #lab-page .selection-bar button{background:var(--panel);color:var(--ink);border:1px solid var(--line-strong);border-radius:var(--r1)}
 #lab-page .device-card{position:static;width:auto;max-height:31vh;border-width:0 0 1px;border-radius:0;flex:none}
 .quick-ports{display:block;border-top:1px solid var(--line)}
-.quick-ports li{display:flex;flex-wrap:wrap;align-items:center;gap:2px 6px;padding:2px var(--s1);border-bottom:1px solid var(--line)}
+.quick-ports li{display:flex;flex-wrap:wrap;align-items:center;gap:2px 6px;padding:var(--s1);border-bottom:1px solid var(--line)}
 .quick-ports strong{font-family:var(--font-mono);font-weight:600}
 .quick-ports small{flex:1 1 140px;color:var(--muted)}
 .quick-ports .dot{margin-right:2px}
@@ -485,6 +489,7 @@ code{font-family:var(--font-mono);font-size:inherit;background:var(--panel-soft)
 @media(max-width:900px){
   #lab-page{grid-template-areas:"task" "stage" "panel";grid-template-columns:minmax(0,1fr);grid-template-rows:auto auto auto;height:auto}
   .lab-divider{display:none}
+  #diagram-page{grid-template-columns:minmax(0,1fr)}
   #lab-page .action-card{max-height:none}
   #lab-page #stage{height:clamp(350px,55vh,530px);min-height:0}
   #lab-page .lab-panel{overflow:visible}
@@ -501,7 +506,7 @@ code{font-family:var(--font-mono);font-size:inherit;background:var(--panel-soft)
 </head>
 <body>
 <header class="top">
-  <h1><a href="./" id="home-link" aria-label="3D 네트워크 실습실 홈">3D 네트워크 실습실</a></h1>
+  <h1><a href="./" id="home-link" aria-label="Network laboratory 홈">Network laboratory</a></h1>
   <nav class="mode-switch" aria-label="화면 전환">
     <button type="button" data-mode="home" aria-pressed="true">홈</button>
     <button type="button" data-mode="lab" aria-pressed="false">3D 실습</button>
@@ -564,7 +569,8 @@ code{font-family:var(--font-mono);font-size:inherit;background:var(--panel-soft)
     <div class="device-card diagram-card" id="diagram-card" hidden></div>
     <div class="toast" id="diagram-toast" role="status"></div>
   </section>
-  <aside class="panel">
+  <div class="lab-divider" id="diagram-divider" role="separator" tabindex="0" aria-label="구성도 안내 너비" aria-orientation="vertical" aria-controls="diagram-side-panel" title="좌우로 드래그하여 너비 조절, 두 번 클릭하여 기본 너비로 복원"></div>
+  <aside class="panel" id="diagram-side-panel">
     <nav class="tabs" role="tablist">
       <button type="button" role="tab" data-diagram-tab="overview" aria-selected="true">개요</button>
       <button type="button" role="tab" data-diagram-tab="flows" aria-selected="false">통신 경로</button>

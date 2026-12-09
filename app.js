@@ -20,6 +20,7 @@
   const SESSION_KEY = 'netlab3d.session.v1';
   const THEME_KEY = 'netlab3d.theme';
   const LAB_PANEL_WIDTH_KEY = 'netlab3d.lab-panel-width';
+  const DIAGRAM_PANEL_WIDTH_KEY = 'netlab3d.diagram-panel-width';
   const LAB_NOTE_KEY = 'netlab3d.note.';
   const labNoteDrafts = new Map();
   const prefersReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -137,25 +138,53 @@
       return sprite;
     }
 
-    // 화이트보드에는 지금 실습의 제목과 구성을 적어 둠
-    const board = createCanvasTexture(1024, 420);
-    let boardContent = { title: '', lines: [] };
+    // 화이트보드에는 지금 할 일(체크리스트 현재 단계)을 크게 적어 둠
+    const BOARD_WIDTH = 1280;
+    const BOARD_HEIGHT = 560;
+    const BOARD_TEXT_WIDTH = BOARD_WIDTH - 120;
+    const board = createCanvasTexture(BOARD_WIDTH, BOARD_HEIGHT);
+    let boardContent = { caption: '', title: '', text: '', lines: [] };
+
+    // 띄어쓰기 단위로 줄을 나누고, 한 어절이 줄보다 길면 글자 단위로 자름
+    function wrapBoardText(context, value, maxWidth) {
+      const lines = [];
+      let line = '';
+      for (const word of value.split(/\s+/).filter(Boolean)) {
+        const candidate = line ? `${line} ${word}` : word;
+        if (context.measureText(candidate).width <= maxWidth) { line = candidate; continue; }
+        if (line) lines.push(line);
+        line = '';
+        for (const character of word) {
+          if (context.measureText(line + character).width > maxWidth) { lines.push(line); line = ''; }
+          line += character;
+        }
+      }
+      if (line) lines.push(line);
+      return lines;
+    }
+
     function paintBoard() {
       const boardContext = board.context;
       boardContext.fillStyle = '#fbfbf8';
-      boardContext.fillRect(0, 0, 1024, 420);
-      boardContext.fillStyle = '#202020';
-      boardContext.font = `700 50px ${SCENE_FONT}`;
-      boardContext.fillText(boardContent.title, 48, 90, 928);
+      boardContext.fillRect(0, 0, BOARD_WIDTH, BOARD_HEIGHT);
+      boardContext.fillStyle = '#6a6a6a';
+      boardContext.font = `600 30px ${SCENE_FONT}`;
+      boardContext.fillText(boardContent.caption, 60, 62, BOARD_TEXT_WIDTH);
+      boardContext.fillStyle = '#1d5fa8';
+      boardContext.font = `700 64px ${SCENE_FONT}`;
+      boardContext.fillText(boardContent.title, 60, 138, BOARD_TEXT_WIDTH);
       boardContext.strokeStyle = '#777777';
       boardContext.lineWidth = 4;
       boardContext.beginPath();
-      boardContext.moveTo(48, 118);
-      boardContext.lineTo(976, 118);
+      boardContext.moveTo(60, 170);
+      boardContext.lineTo(BOARD_WIDTH - 60, 170);
       boardContext.stroke();
-      boardContext.fillStyle = '#444444';
-      boardContext.font = `500 38px ${SCENE_FONT}`;
-      boardContent.lines.forEach((line, index) => boardContext.fillText(line, 60, 196 + index * 66, 900));
+      boardContext.fillStyle = '#202020';
+      boardContext.font = `500 54px ${SCENE_FONT}`;
+      const maximumLines = 4;
+      let lines = boardContent.text ? wrapBoardText(boardContext, boardContent.text, BOARD_TEXT_WIDTH) : boardContent.lines;
+      if (lines.length > maximumLines) lines = [...lines.slice(0, maximumLines - 1), `${lines[maximumLines - 1]} …`];
+      lines.forEach((line, index) => boardContext.fillText(line, 60, 252 + index * 76, BOARD_TEXT_WIDTH));
       board.texture.needsUpdate = true;
     }
 
@@ -186,22 +215,25 @@
       const baseboard = createBox(15, 0.1, 0.035, '#737373', { castShadow: false });
       baseboard.position.set(0, 0.05, -1.72);
       scene.add(baseboard);
-      // 사무실 창과 벽면 화이트보드
+      // 벽면 화이트보드는 왼쪽 위(장비에 가리지 않는 높이), 사무실 창은 오른쪽에 둠
+      const windowX = 1.3;
       const windowFrame = createBox(1.7, 1.28, 0.045, '#787878');
       const daylight = createBox(1.61, 1.18, 0.012, '#b9bcbd', { castShadow: false });
-      windowFrame.position.set(-2.4, 1.79, -1.71);
-      daylight.position.set(-2.4, 1.79, -1.68);
+      windowFrame.position.set(windowX, 1.79, -1.71);
+      daylight.position.set(windowX, 1.79, -1.68);
       scene.add(windowFrame, daylight);
-      for (const x of [-2.67, -2.13]) {
+      for (const offset of [-0.27, 0.27]) {
         const mullion = createBox(0.025, 1.18, 0.026, '#787878', { castShadow: false });
-        mullion.position.set(x, 1.79, -1.66);
+        mullion.position.set(windowX + offset, 1.79, -1.66);
         scene.add(mullion);
       }
-      const boardFrame = createBox(1.84, 0.72, 0.03, '#8a8a8a', { castShadow: false });
-      boardFrame.position.set(0.86, 1.68, -1.73);
+      const boardX = -1.75;
+      const boardY = 1.95;
+      const boardFrame = createBox(2.2, 1.0, 0.03, '#8a8a8a', { castShadow: false });
+      boardFrame.position.set(boardX, boardY, -1.73);
       scene.add(boardFrame);
-      const boardSurface = new THREE.Mesh(new THREE.PlaneGeometry(1.76, 0.64), new THREE.MeshStandardMaterial({ map: board.texture, roughness: 0.4 }));
-      boardSurface.position.set(0.86, 1.68, -1.71);
+      const boardSurface = new THREE.Mesh(new THREE.PlaneGeometry(2.12, 0.93), new THREE.MeshStandardMaterial({ map: board.texture, roughness: 0.4 }));
+      boardSurface.position.set(boardX, boardY, -1.71);
       scene.add(boardSurface);
     }
 
@@ -787,8 +819,8 @@
 
     return {
       sync,
-      setBoard(title, lines) {
-        boardContent = { title, lines };
+      setBoard(content) {
+        boardContent = { caption: '', title: '', text: '', lines: [], ...content };
         paintBoard();
       },
       focusDevice(deviceId) {
@@ -971,7 +1003,7 @@
     uiState.captureDraft = world.capture?.filterText ?? '';
     if (currentLab.trafficTarget) Object.assign(freeState.form, { sourceId: currentLab.trafficTarget.sourceId, targetAddress: currentLab.trafficTarget.address });
     closePcWindow();
-    stage?.setBoard(labHeading(currentLab), world.topology.boardLines ?? []);
+    updateBoard();
     stage?.resetView();
     commit();
     writePageHash();
@@ -991,7 +1023,7 @@
     uiState.captureDraft = world.capture?.filterText ?? '';
     uiState.viewedTraceAt = world.lastTrace?.sequence ?? 0;
     if (currentLab.free) PacketLab.ensureCapture(world, currentLab);
-    stage?.setBoard(labHeading(currentLab), world.topology.boardLines ?? []);
+    updateBoard();
     selectTab(['diagram', 'devices'].includes(saved.activeTab) ? saved.activeTab : 'lesson', false);
     storedSession = null;
     commit();
@@ -1229,8 +1261,27 @@
 
   /* 지금 할 일 카드 */
 
+  // 벽 칠판에 지금 할 단계 번호와 지시문을 적음. 단계가 없는 자유 실습은 실습 구성을 적음
+  function updateBoard() {
+    if (!stage) return;
+    const steps = currentLab.steps;
+    if (!steps.length) {
+      stage.setBoard({ title: labHeading(currentLab), lines: world.topology.boardLines ?? [] });
+      return;
+    }
+    const caption = labHeading(currentLab);
+    if (progress.stepIndex >= steps.length) {
+      stage.setBoard({ caption, title: `실습 완료 (${steps.length} / ${steps.length})`, text: '모든 단계를 마쳤습니다. 오른쪽 안내에서 정리 보고서를 확인하세요.' });
+      return;
+    }
+    const holder = document.createElement('div');
+    holder.innerHTML = steps[progress.stepIndex].instruction;
+    stage.setBoard({ caption, title: `지금 할 일  ${progress.stepIndex + 1} / ${steps.length}`, text: holder.textContent.trim() });
+  }
+
   function renderActionCard() {
     const steps = currentLab.steps;
+    updateBoard();
     if (currentLab.free && !steps.length) {
       elements.actionCard.innerHTML = freeActionCardHtml();
       return;
@@ -1621,7 +1672,7 @@
     if (uiState.pcWindow.deviceId && !world.devices[uiState.pcWindow.deviceId]) closePcWindow();
     if (uiState.selectedEnd && !world.cables[uiState.selectedEnd.cableId]) uiState.selectedEnd = null;
     for (const deviceId of Object.keys(terminalSessions)) if (!world.devices[deviceId]) delete terminalSessions[deviceId];
-    stage?.setBoard(labHeading(currentLab), world.topology.boardLines ?? []);
+    updateBoard();
     commit();
   }
 
@@ -2657,12 +2708,12 @@
 
   let stage = null;
 
-  function bindLabDivider() {
-    const page = byId('lab-page');
-    const divider = byId('lab-divider');
-    const panel = byId('lab-side-panel');
+  // 3D 실습과 회사 구성도의 오른쪽 사이드바 너비를 드래그와 방향키로 조절함
+  function bindPanelDivider({ pageId, dividerId, panelId, storageKey, defaultWidth }) {
+    const page = byId(pageId);
+    const divider = byId(dividerId);
+    const panel = byId(panelId);
     const minimumWidth = 300;
-    const defaultWidth = 420;
     const maximumWidth = () => Math.max(minimumWidth, page.clientWidth - 332);
     const panelWidth = () => Math.round(panel.getBoundingClientRect().width);
     let drag = null;
@@ -2675,17 +2726,17 @@
     }
 
     function resize(width) {
-      page.style.setProperty('--lab-panel-width', `${Math.min(maximumWidth(), Math.max(minimumWidth, width))}px`);
+      page.style.setProperty('--panel-width', `${Math.min(maximumWidth(), Math.max(minimumWidth, width))}px`);
       updateRange();
     }
 
     function saveWidth() {
-      try { browserStorage()?.setItem(LAB_PANEL_WIDTH_KEY, String(panelWidth())); } catch (error) { /* private storage */ }
+      try { browserStorage()?.setItem(storageKey, String(panelWidth())); } catch (error) { /* private storage */ }
     }
 
     try {
-      const savedWidth = Number(browserStorage()?.getItem(LAB_PANEL_WIDTH_KEY));
-      if (Number.isFinite(savedWidth) && savedWidth >= minimumWidth) page.style.setProperty('--lab-panel-width', `${savedWidth}px`);
+      const savedWidth = Number(browserStorage()?.getItem(storageKey));
+      if (Number.isFinite(savedWidth) && savedWidth >= minimumWidth) page.style.setProperty('--panel-width', `${savedWidth}px`);
     } catch (error) { /* private storage */ }
     new ResizeObserver(updateRange).observe(panel);
 
@@ -2807,7 +2858,8 @@
   }
 
   function bindEvents() {
-    bindLabDivider();
+    bindPanelDivider({ pageId: 'lab-page', dividerId: 'lab-divider', panelId: 'lab-side-panel', storageKey: LAB_PANEL_WIDTH_KEY, defaultWidth: 420 });
+    bindPanelDivider({ pageId: 'diagram-page', dividerId: 'diagram-divider', panelId: 'diagram-side-panel', storageKey: DIAGRAM_PANEL_WIDTH_KEY, defaultWidth: 380 });
     bindLabNote();
     document.addEventListener('click', handleActionClick);
     bindCaptureEvents();

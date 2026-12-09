@@ -39,7 +39,7 @@ const PacketLab = (() => {
   function setPoint(world, lab, deviceId, portName) {
     const capture = ensureCapture(world, lab);
     if (capture.running) return { ok: false, message: '캡처 중에는 지점을 바꿀 수 없습니다. 먼저 캡처를 멈추세요.' };
-    if (!capturePoints(world).some(point => point.deviceId === deviceId && point.portName === portName)) return { ok: false, message: '랜선이 꽂힌 포트만 캡처할 수 있습니다.' };
+    if (!capturePoints(world).some(point => point.deviceId === deviceId && point.portName === portName)) return { ok: false, message: '캡처 포트에 랜선이 없습니다. 장비 목록에서 배선을 확인하세요.' };
     capture.point = { deviceId, portName };
     recordEvent(world, 'capture-point', { deviceId, portName });
     return { ok: true, message: `캡처 지점: ${world.devices[deviceId].name} ${portName}` };
@@ -51,7 +51,7 @@ const PacketLab = (() => {
     if (!capture.point) return { ok: false, message: '캡처할 포트가 없습니다. 장비를 랜선으로 먼저 연결하세요.' };
     Object.assign(capture, { running: true, packets: [], id: capture.id + 1 });
     recordEvent(world, 'capture-start', { captureId: capture.id, ...capture.point });
-    return { ok: true, message: `${world.devices[capture.point.deviceId].name} ${capture.point.portName} 에서 캡처를 시작했습니다. 이제 ping 이나 웹 접속을 해 보세요.` };
+    return { ok: true, message: `캡처 중: ${world.devices[capture.point.deviceId].name} ${capture.point.portName}.` };
   }
 
   function stopCapture(world) {
@@ -447,7 +447,7 @@ const PacketLab = (() => {
     let result;
     if (!fault) result = { correct: false, enough: false, message: '이 실습에는 숨긴 장애가 없습니다.' };
     else if (!evidence.length) result = { correct: false, enough: false, message: '증거로 고른 필드가 없습니다. 패킷을 고르고 상세 계층에서 근거가 되는 필드를 "증거로 담기" 하세요.' };
-    else if (causeId !== fault.causeId) result = { correct: false, enough: false, message: `고른 원인은 맞지 않습니다. 담은 증거가 실제로 무엇을 보여 주는지 다시 읽어 보세요. ${fault.wrongHint ?? ''}`.trim() };
+    else if (causeId !== fault.causeId) result = { correct: false, enough: false, message: `선택한 원인이 틀렸습니다. 기록한 패킷의 응답 필드를 확인하세요. ${fault.wrongHint ?? ''}`.trim() };
     else if (!fault.enough(evidence)) result = { correct: true, enough: false, message: `원인은 짐작했지만 담은 증거로는 아직 확정할 수 없습니다. ${fault.advice}` };
     else result = { correct: true, enough: true, message: `맞습니다. ${fault.explanation}` };
     recordEvent(world, 'capture-answer', { causeId, correct: result.correct, enough: result.enough, faultId: world.hiddenFault ?? null });
@@ -538,12 +538,12 @@ const captureStartStep = {
   check: context => PACKET_HELPERS.startedSinceStep(context) && Boolean(context.capture()?.running),
   hints: ['3D 화면 아래쪽 "패킷 캡처" 창입니다. 닫혀 있으면 실습 안내 탭의 "캡처 창 열기"를 누릅니다.', '캡처 지점은 캡처 창의 목록이나 구성도 탭에서 포트 이름을 눌러 바꿉니다. 처음에는 클라이언트 PC1 eth0 이 골라져 있습니다.'],
   answer: '캡처 지점 PC1 eth0 → "캡처 시작"',
-  explanation: '이제부터 PC1 eth0 을 지나는 프레임만 목록에 쌓입니다. 시작하기 전에 오간 트래픽은 기록되지 않습니다.',
+  explanation: '캡처 시작 시점부터 <code>PC1 eth0</code>을 지나는 프레임이 기록됩니다.',
 };
 
 const captureStopStep = {
   id: 'cap-stop',
-  instruction: '"캡처 중지"를 누르세요. 멈춘 뒤의 트래픽은 목록에 더해지지 않아서 차분히 읽을 수 있습니다.',
+  instruction: '캡처 창에서 기록을 중지하세요.',
   check: context => context.eventsSinceStep('capture-stop').length > 0 && PACKET_HELPERS.currentPackets(context).length >= 4,
   hints: ['캡처 창 맨 위 "캡처 중지" 버튼입니다.', '목록에 패킷이 네 개 이상 있어야 넘어갑니다. 없으면 다시 시작하고 트래픽을 만드세요.'],
   answer: '"캡처 중지"',
@@ -604,16 +604,16 @@ const PCAP_ARP_LAB = {
       id: 'icmp-dst-ip',
       instruction: '필터를 <code>icmp</code> 로 바꿔 적용하고, ICMP 요청 행(Echo (ping) request)을 골라 <strong>Internet Protocol Version 4</strong> 의 <strong>목적지 IP (ip.dst)</strong> 를 누르세요.',
       check: context => PACKET_HELPERS.filterUsed(context, /^icmp$/i) && PACKET_HELPERS.fieldChosen(context, 'icmp-echo', ['ip.dst']),
-      hints: ['예제 버튼 "icmp" → 적용 → request 행입니다.', 'IPv4 계층의 마지막 줄이 목적지 IP 입니다. 같은 패킷의 Ethernet 목적지 MAC 도 비교해 보세요.'],
+      hints: ['예제 버튼 "icmp" → 적용 → request 행입니다.', 'IPv4 계층의 마지막 줄이 목적지 IP 입니다. 같은 패킷의 Ethernet 계층에서 목적지 MAC을 확인하세요.'],
       answer: '필터 icmp → Echo (ping) request 행 → IPv4 → ip.dst = 192.168.0.12',
-      explanation: 'ICMP 요청의 목적지 IP 는 192.168.0.12 입니다. 같은 패킷의 Ethernet 목적지 MAC 은 이제 브로드캐스트가 아니라 PC2 의 MAC 입니다. ARP 로 알아낸 값을 그대로 쓴 것입니다.',
+      explanation: 'ICMP 요청의 목적지 IP 는 192.168.0.12 입니다. 같은 패킷의 Ethernet 목적지 MAC에는 PC2의 MAC 주소가 표시됩니다. ARP 로 알아낸 값을 그대로 쓴 것입니다.',
     },
     {
       id: 'order',
       instruction: '필터 칸을 비우고 적용(또는 "지우기")해서 숨겼던 패킷을 다시 보이게 한 뒤, ARP 요청 → ARP 응답 → ICMP 요청 → ICMP 응답 행을 차례로 고르세요.',
       check: context => context.eventsSinceStep('capture-filter').some(event => event.ok && event.text === '')
         && PACKET_HELPERS.selectedInOrder(context, ['arp-request', 'arp-reply', 'icmp-echo', 'icmp-reply']),
-      hints: ['필터 칸 옆 "지우기" 버튼이 필터를 비우고 바로 적용합니다.', '번호 순서대로 위에서부터 고르면 됩니다. 상대 시간 열도 함께 보세요.'],
+      hints: ['필터 칸 옆 "지우기" 버튼이 필터를 비우고 바로 적용합니다.', '번호 순서대로 위에서부터 고르면 됩니다. 상대 시간 열을 확인하세요.'],
       answer: '지우기 → 1번 ARP 요청 → 2번 ARP 응답 → 3번 ICMP 요청 → 4번 ICMP 응답',
       explanation: 'ARP 가 끝나야 ICMP 가 나갑니다. 이더넷 프레임은 목적지 MAC 을 채워야 보낼 수 있는데, 그 값을 ARP 로 먼저 알아내야 하기 때문입니다.',
     },
@@ -629,7 +629,7 @@ const PCAP_ARP_LAB = {
     },
     {
       id: 'arp-cache',
-      instruction: '"ARP 가 안 보인다"는 것만으로 이유를 정하지 말고 확인합니다. PC1 명령 프롬프트에서 <code>arp -a</code> 로 ARP 캐시를 보세요.',
+      instruction: '<code>PC1</code>의 명령 프롬프트에서 <code>arp -a</code>로 ARP 캐시를 조회하세요.',
       check: context => context.eventsSinceStep('arp').some(event => event.deviceId === 'pc1' && event.option === 'a' && (event.entries ?? []).includes('192.168.0.12')),
       hints: ['실습 안내 탭 장비 칸의 PC1 "명령 프롬프트"입니다.', 'arp -a 를 입력합니다.'],
       answer: 'PC1 명령 프롬프트: arp -a',
@@ -671,7 +671,7 @@ const PCAP_ARP_LAB = {
         answer: '캡처 시작 → ping 192.168.0.12',
         explanation: 'ARP 요청은 나갔지만 ARP 응답이 없습니다 (ping 을 더 보내면 요청만 계속 쌓입니다). 이것은 관찰입니다. 아직 원인은 모릅니다.',
       },
-      answerStep(['PC1 쪽에는 대답 없는 ARP 요청만 보입니다. 이것만으로는 PC2 가 꺼졌는지, 주소가 다른지 알 수 없습니다.', 'PC2 가 직접 보내는 패킷을 잡아 보세요. 통신 테스트 출발지를 PC2 로 바꿔 PC1 으로 ping 하면, ARP 요청의 보낸 장비 IP(arp.src.proto_ipv4)에 PC2 가 실제로 쓰는 주소가 보입니다.']),
+      answerStep(['PC1 쪽에는 대답 없는 ARP 요청만 보입니다. 이것만으로는 PC2 가 꺼졌는지, 주소가 다른지 알 수 없습니다.', '캡처 지점에서 PC2가 보낸 패킷을 확인하세요. 통신 테스트 출발지를 PC2 로 바꿔 PC1 으로 ping 하면, ARP 요청의 보낸 장비 IP(arp.src.proto_ipv4)에 PC2 가 실제로 쓰는 주소가 보입니다.']),
     ],
     summary: '대답이 없다는 관찰만으로는 원인을 정하지 않습니다. 상대가 직접 보내는 패킷을 잡아 실제 주소를 확인한 뒤 판단했습니다.',
     reportLabels: { symptom: '증상', evidence: '관찰한 패킷 (번호, 필드, 값)', cause: '판단', fix: '해결' },
@@ -737,7 +737,7 @@ const PCAP_WEB_LAB = {
     },
     {
       id: 'service-on',
-      instruction: '이제 고쳐 봅니다. 실습 안내 탭의 <strong>장비</strong> 칸에서 외부 웹 서버의 "웹 서비스 켜기"를 누르세요.',
+      instruction: '실습 안내의 장비 목록에서 외부 웹 서버의 웹 서비스를 켜세요.',
       check: context => context.webServiceOf('web') === 'on',
       hints: ['실습 안내 탭 아래쪽 장비 목록입니다.', '외부 웹 서버 줄의 "웹 서비스 켜기" 버튼입니다.'],
       answer: '외부 웹 서버 → 웹 서비스 켜기',
@@ -806,7 +806,7 @@ const PCAP_WEB_LAB = {
     steps: [
       {
         id: 'r-capture',
-        instruction: '캡처를 시작하고 PC1 에서 198.51.100.20 으로 ping 과 웹 접속을 해 보세요.',
+        instruction: '캡처를 시작한 뒤 PC1에서 198.51.100.20으로 ping과 웹 요청을 보내세요.',
         check: context => {
           const packets = PACKET_HELPERS.currentPackets(context);
           return packets.some(packet => packet.kind === 'icmp-echo') && packets.some(packet => packet.kind === 'tcp-syn');
@@ -815,7 +815,7 @@ const PCAP_WEB_LAB = {
         answer: '캡처 시작 → ping → 웹 접속',
         explanation: '요청과 응답을 나눠 보면 어디까지 됐는지 보입니다.',
       },
-      answerStep(['응답이 있는지부터 봅니다. 필터 icmp, tcp.port == 80 으로 요청과 응답을 나눠 봅니다.', 'PC1 쪽에서 응답이 하나도 안 보이면 그것만으로는 원인을 정할 수 없습니다. 캡처를 멈추고 지점을 공유기 바깥(R1 Gi0/1)이나 서버 쪽(WEB eth0)으로 바꿔 다시 캡처하고, 요청이 어떤 출발지 IP 로 나가는지 보세요.']),
+      answerStep(['응답이 있는지부터 봅니다. 필터 icmp, tcp.port == 80 으로 요청과 응답을 나눠 봅니다.', 'PC1 쪽에서 응답이 하나도 안 보이면 그것만으로는 원인을 정할 수 없습니다. 캡처를 멈추고 캡처 지점을 R1 Gi0/1 또는 WEB eth0으로 바꾸고 요청의 출발지 IP를 확인하세요.']),
     ],
     summary: '응답이 있으면 그 응답의 내용(RST, ACK 같은 플래그)이 증거가 되고, 응답이 없으면 다른 지점에서 다시 캡처해 요청이 어떻게 나갔는지가 증거가 됩니다.',
     reportLabels: { symptom: '증상', evidence: '관찰한 패킷 (번호, 필드, 값)', cause: '판단', fix: '해결' },

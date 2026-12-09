@@ -217,7 +217,7 @@ const SMALL_OFFICE_SCENARIO = {
     {
       id: 'pc1-printer', title: 'PC 1 → 프린터', from: 'pc1', to: 'printer',
       summary: '직원이 사무실 프린터로 문서를 인쇄합니다.',
-      compareNote: 'PC 1 → 인터넷 경로와 비교해 보세요. 같은 네트워크 안이라 공유기와 인터넷을 전혀 거치지 않습니다.',
+      compareNote: 'PC 1의 인터넷 경로와 비교하세요. 이 요청은 같은 네트워크 안에서 처리됩니다.',
       hops: [
         { device: 'pc1', request: '인쇄를 누릅니다. 프린터 192.168.0.50 은 같은 네트워크(192.168.0.x)라서 게이트웨이에 맡기지 않고 프린터에게 바로 보냅니다.', response: '프린터의 "작업 받음" 응답이 도착해 인쇄 대기열에 완료로 표시됩니다. 통신 성공입니다.' },
         { device: 'sw', request: '받는 장비의 MAC 주소가 프린터이므로 프린터 포트로만 내보냅니다. 공유기 쪽으로는 보내지 않습니다.', response: '받는 장비의 MAC 주소가 PC 1 이므로 PC 1 포트로 내보냅니다.' },
@@ -286,7 +286,7 @@ const SMALL_OFFICE_SCENARIO = {
       question: '직원들이 "인터넷이 안 돼요"라고 합니다. 경로를 보기 전에, 가장 먼저 확인할 장비를 하나 고르세요.',
       choices: ['pc1', 'sw', 'ap', 'router', 'printer'],
       answer: ['router'],
-      hint: '한 사람이 아니라 "모든 직원"이 인터넷만 안 됩니다. 모두가 함께 지나는 인터넷 쪽 관문은 어디였나요?',
+      hint: '한 사람이 아니라 "모든 직원"이 인터넷만 안 됩니다. 구성도에서 직원 PC들이 공통으로 지나는 인터넷 회선을 확인하세요.',
       explain: '모든 사람이 동시에 인터넷만 안 되면 공통 관문인 공유기의 WAN(인터넷) 쪽을 먼저 봅니다. 공유기 WAN 표시등과 관리 화면의 인터넷 연결 상태를 확인합니다.',
     },
     {
@@ -417,7 +417,7 @@ const DEPARTMENTS_SCENARIO = {
       id: 'guest-server', title: '손님 휴대폰 → 사내 서버', from: 'phone', to: 'server', expect: 'blocked',
       summary: '손님이 사내 서버 주소로 접속을 시도합니다.',
       hops: [
-        { device: 'phone', request: '사내 서버 192.168.20.10 으로 접속을 시도합니다. 다른 네트워크이므로 게이트웨이(L3 스위치)에게 맡깁니다.', response: '서버의 응답을 받았습니다. (규칙이 꺼져 있어서 손님이 서버에 닿았습니다!)' },
+        { device: 'phone', request: '사내 서버 192.168.20.10 으로 접속을 시도합니다. 다른 네트워크이므로 게이트웨이(L3 스위치)에게 맡깁니다.', response: '차단 규칙이 꺼져 있어 방문자 장비가 서버 응답을 받았습니다.' },
         { device: 'ap', request: '전파로 받은 데이터를 VLAN 30 으로 표시해 스위치로 보냅니다.', response: '응답을 손님 휴대폰에 보냅니다.' },
         { device: 'sw', request: '"VLAN 30" 꼬리표를 붙여 트렁크로 보냅니다.', response: '꼬리표를 떼고 AP 포트로 보냅니다.' },
         { device: 'l3', tag: 'ACL 없이 라우팅', request: 'ACL 이 꺼져 있어 손님 VLAN 30 의 패킷을 그대로 서버 VLAN 20 으로 라우팅합니다.', response: '응답을 VLAN 30 으로 라우팅합니다.' },
@@ -456,8 +456,8 @@ const DEPARTMENTS_SCENARIO = {
     { id: 'trace-pc-server', stage: 'trace', type: 'task', text: '[사무실 PC → 사내 서버]를 마지막 단계까지 따라가세요. L3 스위치에서 "VLAN 10 → 20 라우팅"이 일어나는 것을 봅니다.', goal: { trace: 'pc-server', ok: true } },
     { id: 'trace-guest-server', stage: 'trace', type: 'task', text: '[손님 휴대폰 → 사내 서버]를 따라가 어디서, 어떤 규칙 때문에 막히는지 확인하세요.', goal: { trace: 'guest-server', ok: false, blockedBy: 'guest-block' } },
     { id: 'trace-guest-web', stage: 'trace', type: 'task', text: '[손님 휴대폰 → 인터넷]도 따라가 손님이 인터넷은 쓸 수 있는지 확인하세요.', goal: { trace: 'guest-web', ok: true } },
-    { id: 'rule-off', stage: 'diagnose', type: 'task', text: '보안 실험입니다. L3 코어 스위치를 클릭해 "ACL GUEST-BLOCK" 규칙을 꺼 보세요.', goal: { ruleOff: 'guest-block' } },
-    { id: 'trace-rule-off', stage: 'diagnose', type: 'task', text: '규칙이 꺼진 상태에서 [손님 휴대폰 → 사내 서버]를 따라가 보세요. 손님이 서버까지 닿는 것이 왜 위험한지 생각해 봅니다.', goal: { trace: 'guest-server', ok: true, ruleOff: 'guest-block' } },
+    { id: 'rule-off', stage: 'diagnose', type: 'task', text: 'L3 코어 스위치에서 ACL GUEST-BLOCK을 끄세요.', goal: { ruleOff: 'guest-block' } },
+    { id: 'trace-rule-off', stage: 'diagnose', type: 'task', text: '연결 흐름에서 손님 휴대폰의 요청이 사내 서버에 도착하는지 확인하세요.', goal: { trace: 'guest-server', ok: true, ruleOff: 'guest-block' } },
     { id: 'rule-on', stage: 'diagnose', type: 'task', text: '규칙을 다시 켜고 [손님 휴대폰 → 사내 서버]가 다시 막히는지 확인하세요.', goal: { trace: 'guest-server', ok: false, blockedBy: 'guest-block' } },
   ],
 };
@@ -467,7 +467,7 @@ const BRANCH_SCENARIO = {
   ready: true,
   title: '본사와 지사가 있는 회사',
   summary: '본사에 사내 서버가 있고, 다른 도시 지사에는 직원 PC 가 있는 회사의 예시입니다. 두 곳은 전용선 없이 인터넷으로만 이어져 있습니다.',
-  focus: '지사 PC 가 인터넷 구간의 사이트 간 VPN 터널을 통해 본사 서버에 접속하는 흐름과, 인터넷 웹사이트로 바로 나가는 흐름을 비교합니다.',
+  focus: '지사 PC에서 본사 서버로 가는 VPN 경로와 웹사이트로 가는 인터넷 경로를 비교합니다.',
   finishText: '지사에서 본사 서버로 가는 통신은 인터넷을 지나지만 VPN 터널 안에서 암호화되어 지나고, 인터넷 웹사이트로 가는 통신은 터널을 쓰지 않는다는 것을 확인했습니다. 그래서 터널이 끊기면 "본사만 안 되고 인터넷은 되는" 증상이 생깁니다.',
   viewBox: [0, 0, 1300, 760],
   zones: [
@@ -700,7 +700,7 @@ const SHOP_SCENARIO = {
       id: 'customer-db', title: '고객 → DB 직접 접근', from: 'customer', to: 'db', expect: 'blocked',
       summary: '누군가 인터넷에서 DB 포트로 직접 접속을 시도합니다.',
       hops: [
-        { device: 'customer', request: 'DB 포트 3306 으로 직접 접속을 시도합니다.', response: 'DB 응답을 받았습니다. (규칙이 꺼져 있어 외부에서 DB 에 닿았습니다!)' },
+        { device: 'customer', request: 'DB 포트 3306 으로 직접 접속을 시도합니다.', response: '차단 규칙이 꺼져 있어 외부 장비가 DB 응답을 받았습니다.' },
         { device: 'isp', request: '쇼핑몰 회사의 공인 IP 로 전달합니다.', response: '고객에게 돌려보냅니다.' },
         { device: 'fw', tag: '차단 규칙 꺼짐', request: '차단 규칙이 꺼져 있어 내부망으로 그대로 보냅니다.', response: '응답을 인터넷으로 보냅니다.' },
         { device: 'isw', request: 'DB 포트로 내보냅니다.', response: '방화벽 포트로 내보냅니다.' },
@@ -1042,7 +1042,7 @@ const COWORKING_SCENARIO = {
       id: 'guess-trunk', stage: 'diagnose', type: 'pick', single: true, acceptAny: true,
       question: '입주사 A, B 와 방문자 모두 "인터넷도 프린터도 안 돼요"라고 합니다. 먼저 확인할 장비를 하나 고르세요.',
       choices: ['apc', 'bpc', 'fsw', 'core', 'printer', 'isp'], answer: ['fsw', 'core'],
-      hint: '한 회사만이 아니라 건물 전체가 안 됩니다. 모두가 함께 지나는 구간은 어디인가요?',
+      hint: '한 회사만이 아니라 건물 전체가 안 됩니다. 구성도에서 입주사가 공통으로 지나는 구간을 확인하세요.',
       explain: '모두가 함께 쓰는 층 스위치와 코어 방화벽 사이(트렁크)를 먼저 봅니다. 한 입주사만의 문제라면 그 회사 PC 나 포트를 봤겠지만, 전체가 안 되면 공통 구간이 원인입니다.',
     },
     { id: 'trace-printer-fail', stage: 'diagnose', type: 'task', text: '트렁크가 끊긴 상태에서 [A사 PC → 공용 프린터]를 따라가 어디서 멈추는지 확인하세요.', goal: { trace: 'apc-printer', ok: false, linkDown: 'fsw-core' } },

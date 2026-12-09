@@ -73,7 +73,7 @@ function makeSwitch(id, name, position, macSuffix) {
     name,
     hostName: name.split(' ').pop(),
     mac: `00-1A-2B-00-00-${macSuffix}`,
-    description: '8포트 스위치(Switch)입니다. 같은 네트워크 안의 장비끼리 데이터를 전달합니다. 포트 위 LED 가 켜지면 링크(Link)가 올라온 것입니다. "콘솔 열기"로 명령을 입력할 수 있습니다.',
+    description: '8포트 스위치(Switch)입니다. 같은 네트워크 안의 장비끼리 데이터를 전달합니다. 포트 위 LED 가 켜지면 링크(Link)가 올라온 것입니다. 설정 명령은 장비 콘솔에 입력합니다.',
     position,
     ports: Array.from({ length: 8 }, (_, index) => ({ name: `Fa0/${index + 1}`, label: `FastEthernet 0/${index + 1}`, role: SWITCH_PORT_ROLE })),
   };
@@ -86,7 +86,7 @@ function makeRouter(id, name, position, macSuffix) {
     name,
     hostName: name.split(' ').pop(),
     mac: `00-1A-2B-AA-00-${macSuffix}`,
-    description: '라우터(Router)입니다. 서로 다른 네트워크를 이어 줍니다. 포트마다 다른 네트워크의 IP 를 가집니다. "콘솔 열기"로 명령을 입력할 수 있습니다.',
+    description: '라우터(Router)입니다. 서로 다른 네트워크를 이어 줍니다. 포트마다 다른 네트워크의 IP 를 가집니다. 설정 명령은 장비 콘솔에 입력합니다.',
     position,
     ports: ['Gi0/0', 'Gi0/1'].map(portName => ({ name: portName, label: `GigabitEthernet ${portName.slice(2)}`, role: ROUTER_PORT_ROLE })),
   };
@@ -226,7 +226,7 @@ const accessVlanOf = (context, hostId) => {
   return config.mode === 'access' ? config.accessVlan : null;
 };
 
-const CLI_BASICS_HINT = '스위치나 라우터를 클릭한 뒤 "콘솔 열기"를 누르면 명령을 입력할 수 있습니다. 설정은 <code>enable</code> → <code>configure terminal</code> 순서로 들어가서 하고, 끝나면 <code>end</code> 로 나옵니다. 명령은 <code>conf t</code>, <code>sh ip int br</code> 처럼 줄여 써도 됩니다.';
+const CLI_BASICS_HINT = '스위치나 라우터의 장비 콘솔에 명령을 입력하세요. 설정은 <code>enable</code> → <code>configure terminal</code> 순서로 들어가서 하고, 끝나면 <code>end</code> 로 나옵니다. 명령은 <code>conf t</code>, <code>sh ip int br</code> 처럼 줄여 써도 됩니다.';
 
 /* ---------- 실습 목록 ---------- */
 
@@ -256,7 +256,7 @@ const LAB_DEFINITIONS = [
         check: context => context.switchPortOf('pcA') !== null,
         hints: [
           '책상 앞쪽에 놓인 랜선 끝(커넥터), PC A 본체 앞면의 이더넷 포트, 스위치 앞면의 포트 8개를 보세요.',
-          '랜선 끝을 클릭해 집은 다음 PC A 이더넷 포트를 클릭합니다. 같은 랜선의 다른 쪽 끝을 집어 스위치의 빈 포트를 클릭하면 됩니다. 3D 조작이 어렵다면 오른쪽 "장비 목록" 탭에서도 똑같이 할 수 있습니다.',
+          '3D 작업대나 장비 목록에서 랜선 양끝과 <code>PC A</code>의 <code>eth0</code>, 스위치의 빈 포트를 확인하세요.',
         ],
         answer: '랜선 1 끝 1 을 PC A eth0 에, 랜선 1 끝 2 를 스위치 Fa0/1 에 꽂습니다. 비어 있는 다른 스위치 포트를 써도 정답입니다.',
         explanation: context =>
@@ -285,7 +285,7 @@ const LAB_DEFINITIONS = [
         ],
         answer: '스위치를 클릭하면 두 PC 가 연결된 포트 두 개의 LED 만 초록색으로 켜져 있습니다.',
         explanation:
-          'LED 가 켜진 포트는 반대편 장비와 전기 신호가 오가는 상태입니다. 랜선 한쪽을 뽑으면 양쪽 LED 가 동시에 꺼집니다. 직접 뽑았다가 다시 꽂아 보세요.',
+          'LED 가 켜진 포트는 반대편 장비와 전기 신호가 오가는 상태입니다. 랜선 한쪽을 뽑으면 양쪽 LED 가 동시에 꺼집니다. 랜선 한쪽을 뽑았다가 같은 포트에 연결하세요.',
       },
       {
         id: 'first-ping',
@@ -330,7 +330,7 @@ const LAB_DEFINITIONS = [
         ],
         answer: 'PC A: IP 주소 192.168.10.10, 서브넷 마스크 255.255.255.0',
         explanation:
-          'PC A 는 이제 192.168.10.0/24 네트워크의 10번 장비입니다. 마스크 255.255.255.0 이 "앞 세 칸이 네트워크 이름"이라고 알려 줍니다.',
+          '<code>PC A</code>는 <code>192.168.10.0/24</code> 네트워크에 속합니다. 마스크 255.255.255.0 이 "앞 세 칸이 네트워크 이름"이라고 알려 줍니다.',
       },
       {
         id: 'set-ip-pc-b',
@@ -343,7 +343,7 @@ const LAB_DEFINITIONS = [
         ],
         answer: 'PC B: IP 주소 192.168.10.20, 서브넷 마스크 255.255.255.0',
         explanation:
-          '두 PC 의 앞 세 칸이 192.168.10 으로 같으므로 같은 네트워크에 있습니다. 같은 네트워크 안에서는 스위치만 있으면 서로 직접 통신할 수 있습니다.',
+          '두 PC 의 앞 세 칸이 192.168.10 으로 같으므로 같은 네트워크에 있습니다. 같은 네트워크 안의 통신은 스위치를 거쳐 전달됩니다.',
       },
       {
         id: 'ipconfig-pc-a',
@@ -355,7 +355,7 @@ const LAB_DEFINITIONS = [
         ],
         answer: 'PC A 명령 프롬프트에 ipconfig 입력',
         explanation:
-          '<code>ipconfig</code> 는 내 PC 가 실제로 어떤 IP 와 마스크를 쓰고 있는지 보여 줍니다. 랜선이 빠져 있으면 "미디어 연결 끊김"이 표시되므로 링크 상태도 함께 확인할 수 있습니다.',
+          '<code>ipconfig</code> 는 내 PC 가 실제로 어떤 IP 와 마스크를 쓰고 있는지 보여 줍니다. 랜선이 빠지면 출력에 미디어 연결 끊김이 표시됩니다.',
       },
       {
         id: 'ping-pc-b',
@@ -400,7 +400,7 @@ const LAB_DEFINITIONS = [
         check: context => pingFailedSinceStep(context, 'pcA', '192.168.10.20'),
         hints: ['PC A 의 명령 프롬프트를 보세요.', 'PC A 모니터를 클릭하고 "명령 프롬프트"에서 ping 192.168.10.20 을 입력합니다. 응답 없이 실패하는 것을 확인하면 됩니다.'],
         answer: 'PC A 명령 프롬프트에 ping 192.168.10.20 입력, "요청 시간이 만료되었습니다." 확인',
-        explanation: '응답이 하나도 오지 않았습니다. 이제 원인을 아래 계층부터 찾습니다. 첫 번째는 선, 즉 링크 LED 입니다.',
+        explanation: '수신 0건. 장비 목록에서 링크 상태를 확인하세요.',
       },
       {
         id: 'case1-check-led',
@@ -450,7 +450,7 @@ const LAB_DEFINITIONS = [
         id: 'case2-ipconfig',
         instruction: '2단계 점검: <strong>PC B</strong> 의 명령 프롬프트에서 <code>ipconfig</code> 로 설정을 확인하세요.',
         check: context => ipconfigSinceStep(context, 'pcB'),
-        hints: ['PC B 의 명령 프롬프트를 보세요.', 'PC B 모니터를 클릭하고 "명령 프롬프트"에서 ipconfig 를 입력합니다. PC A 의 192.168.10.10 과 앞 세 칸을 비교해 보세요.'],
+        hints: ['PC B 의 명령 프롬프트를 보세요.', '<code>PC B</code>의 명령 프롬프트에서 <code>ipconfig</code>를 입력하고 <code>PC A</code>의 주소와 비교하세요.'],
         answer: 'PC B 의 IP 가 192.168.20.20 으로, PC A(192.168.10.x)와 다른 네트워크임',
         explanation:
           'PC B 의 주소가 192.168.<strong>20</strong>.20 입니다. 마스크가 /24 라서 앞 세 칸이 달라지면 다른 네트워크가 됩니다. 라우터 없이는 다른 네트워크끼리 통신할 수 없습니다.',
@@ -528,7 +528,7 @@ const LAB_DEFINITIONS = [
           context.eventsSinceStep('cli').some(event => event.deviceId === 'sw1' && event.command === 'show mac address-table' && (event.macEntries ?? []).length >= 2),
         hints: ['스위치 콘솔을 보세요.', '스위치 콘솔에서 방향키 위(↑)로 이전 명령을 불러오거나 <code>show mac address-table</code> 을 다시 입력합니다.'],
         answer: '두 PC 의 MAC 이 각각 연결된 포트와 함께 보임',
-        explanation: '표에 두 줄이 생겼습니다. 스위치는 이제 PC B 로 가는 프레임을 모든 포트에 뿌리지 않고 PC B 가 있는 포트로만 보냅니다.',
+        explanation: '표에 두 줄이 생겼습니다. 스위치는 <code>PC B</code>로 가는 프레임을 모든 포트에 뿌리지 않고 PC B 가 있는 포트로만 보냅니다.',
       },
       {
         id: 'quiz-port',
@@ -614,11 +614,11 @@ const LAB_DEFINITIONS = [
         check: context => context.hostOnRouterNetwork('pcB'),
         hints: ['PC B 주소와 라우터 인터페이스 주소를 비교하세요.', 'PC B 는 192.168.20.x 이므로 192.168.20.1 을 가진 Gi0/1 에 꽂습니다.'],
         answer: '랜선으로 PC B eth0 ↔ R1 Gi0/1',
-        explanation: '이제 라우터 양쪽에 서로 다른 네트워크가 하나씩 붙었습니다.',
+        explanation: '라우터의 두 포트에 서로 다른 네트워크가 연결됐습니다.',
       },
       {
         id: 'ping-without-gateway',
-        instruction: 'PC A 에서 <code>ping 192.168.20.10</code> 을 해 보세요. 아직은 실패합니다.',
+        instruction: '<code>PC A</code>에서 <code>ping 192.168.20.10</code>을 실행하세요.',
         check: context => pingFailedSinceStep(context, 'pcA', '192.168.20.10'),
         hints: ['PC A 의 명령 프롬프트를 보세요.', 'ping 192.168.20.10 을 입력하고 "일반 오류"가 나오는지 봅니다.'],
         answer: 'PING: 전송하지 못했습니다. 일반 오류입니다.',
@@ -631,13 +631,13 @@ const LAB_DEFINITIONS = [
         check: context => context.ipOf('pcA').gateway === '192.168.10.1',
         hints: ['PC A IP 설정 창의 "기본 게이트웨이" 칸을 보세요.', 'IP 주소와 마스크는 그대로 두고 기본 게이트웨이 칸에 192.168.10.1 을 넣고 "적용"을 누릅니다.'],
         answer: 'PC A 기본 게이트웨이 192.168.10.1',
-        explanation: 'PC A 는 이제 다른 네트워크로 가는 패킷을 R1 의 192.168.10.1 로 넘깁니다.',
+        explanation: '<code>PC A</code>는 다른 네트워크로 가는 패킷을 <code>R1</code>의 <code>192.168.10.1</code>로 전달합니다.',
       },
       {
         id: 'ping-one-gateway',
-        instruction: 'PC A 에서 다시 <code>ping 192.168.20.10</code> 을 해 보세요. 이번에는 다른 이유로 실패합니다.',
+        instruction: '<code>PC A</code>에서 <code>ping 192.168.20.10</code>을 다시 실행하세요.',
         check: context => pingFailedSinceStep(context, 'pcA', '192.168.20.10'),
-        hints: ['결과 메시지가 "일반 오류"에서 무엇으로 바뀌었는지 보세요.', 'ping 192.168.20.10 결과가 "요청 시간이 만료되었습니다."면 다음 단계로 넘어갑니다.'],
+        hints: ['결과 메시지가 "일반 오류"에서 무엇으로 바뀌었는지 보세요.', '<code>ping 192.168.20.10</code> 출력에서 응답 또는 시간 초과를 확인하세요.'],
         answer: '요청 시간이 만료되었습니다.',
         explanation: '요청은 라우터를 지나 PC B 까지 갔습니다. 하지만 PC B 에 게이트웨이가 없어서 응답을 192.168.10.10 으로 돌려보낼 길을 모릅니다. 통신은 <strong>갈 길과 돌아올 길</strong>이 둘 다 있어야 합니다.',
       },
@@ -648,13 +648,13 @@ const LAB_DEFINITIONS = [
         check: context => context.ipOf('pcB').gateway === '192.168.20.1',
         hints: ['PC B IP 설정 창의 "기본 게이트웨이" 칸을 보세요.', 'PC B 기본 게이트웨이 칸에 192.168.20.1 을 넣고 "적용"을 누릅니다.'],
         answer: 'PC B 기본 게이트웨이 192.168.20.1',
-        explanation: '이제 PC B 의 응답도 R1 을 거쳐 돌아갈 수 있습니다.',
+        explanation: '<code>PC B</code>의 응답은 <code>R1</code>을 거쳐 돌아갑니다.',
       },
       {
         id: 'ping-success',
         instruction: 'PC A 에서 <code>ping 192.168.20.10</code> 으로 통신을 확인하세요.',
         check: context => pingSucceededSinceStep(context, 'pcA', '192.168.20.10'),
-        hints: ['PC A 의 명령 프롬프트를 보세요.', 'ping 192.168.20.10 을 입력합니다. TTL 값이 같은 네트워크일 때(128)보다 1 작아진 것도 확인해 보세요.'],
+        hints: ['PC A 의 명령 프롬프트를 보세요.', 'ping 192.168.20.10 을 입력합니다. 응답의 TTL을 같은 네트워크에서 확인한 값 <code>128</code>과 비교하세요.'],
         answer: 'PC A 에서 ping 192.168.20.10 성공',
         explanation: '응답의 TTL 이 127 입니다. 라우터를 하나 지날 때마다 TTL 이 1 씩 줄어듭니다.',
       },
@@ -696,8 +696,8 @@ const LAB_DEFINITIONS = [
       {
         id: 'quiz-mask',
         instruction: '계산부터 해 봅니다.',
-        quiz: { question: '/25 를 서브넷 마스크로 쓰면 무엇일까요?', options: ['255.255.255.0', '255.255.255.128', '255.255.255.192', '255.255.0.0'], answer: '255.255.255.128' },
-        hints: ['/24 는 255.255.255.0 입니다. 1비트를 더 네트워크로 쓰면 마지막 칸이 어떻게 될까요?', '마지막 칸의 맨 앞 비트(128 자리)가 1 이 됩니다. 0 + 128 = 128 입니다.'],
+        quiz: { question: '<code>/25</code>에 해당하는 서브넷 마스크를 고르세요.', options: ['255.255.255.0', '255.255.255.128', '255.255.255.192', '255.255.0.0'], answer: '255.255.255.128' },
+        hints: ['<code>/24</code>와 비교해 마지막 옥텟에서 네트워크 비트가 어디까지인지 확인하세요.', '마지막 옥텟에서 최상위 비트의 자릿값을 확인하세요.'],
         answer: '255.255.255.128',
         explanation: '마지막 칸 8비트 중 맨 앞 1비트가 네트워크 부분이 되어 128 이 됩니다. 그래서 255.255.255.128 입니다.',
       },
@@ -720,11 +720,11 @@ const LAB_DEFINITIONS = [
         check: context => ['pcA', 'pcB', 'pcC', 'pcD'].every(deviceId => context.ipOf(deviceId).mask === '255.255.255.128'),
         hints: ['PC A, B, C, D 각각의 IP 설정 창을 보세요. "장비 목록" 탭에서 차례로 열면 편합니다.', '각 PC IP 설정에서 마스크 칸에 /25 를 입력하고 "적용"을 누릅니다. 네 대 모두 해야 합니다.'],
         answer: '네 PC 모두 서브넷 마스크 255.255.255.128',
-        explanation: '이제 PC A(.10), PC B(.20)는 192.168.10.0/25, PC C(.130), PC D(.140)는 192.168.10.128/25 에 속합니다.',
+        explanation: '<code>PC A (.10)</code>와 <code>PC B (.20)</code>는 192.168.10.0/25, PC C(.130), PC D(.140)는 192.168.10.128/25 에 속합니다.',
       },
       {
         id: 'quiz-predict',
-        instruction: '통신하기 전에 결과를 예상해 보세요.',
+        instruction: '배선도와 IP 설정을 보고 통신 결과를 고르세요.',
         quiz: {
           question: 'PC A(192.168.10.10/25)와 같은 네트워크에 있는 PC 는?',
           options: ['PC B 만', 'PC C 만', 'PC B, PC C, PC D 모두', '아무도 없음'],
@@ -756,7 +756,7 @@ const LAB_DEFINITIONS = [
         check: context =>
           context.inSameNetwork('pcA', 'pcD') && context.isUsableHost('pcD') &&
           ['pcA', 'pcB', 'pcC'].every(deviceId => context.ipOf(deviceId).address !== context.ipOf('pcD').address),
-        hints: ['PC A 네트워크(192.168.10.0/25)에서 PC 가 쓸 수 있는 주소 범위를 떠올려 보세요.', '.1~.126 중 다른 PC 가 쓰지 않는 주소, 예를 들어 192.168.10.40 과 마스크 255.255.255.128 을 PC D 에 설정합니다.'],
+        hints: ['<code>PC A</code>의 주소와 마스크를 기준으로 같은 서브넷에서 쓸 수 있는 호스트 주소 범위를 확인하세요.', '.1~.126 중 다른 PC 가 쓰지 않는 주소, 예를 들어 192.168.10.40 과 마스크 255.255.255.128 을 PC D 에 설정합니다.'],
         answer: 'PC D: 192.168.10.40, 255.255.255.128 (1~126 중 겹치지 않는 주소면 정답)',
         explanation: context => `PC D 가 <code>${context.ipOf('pcD').address}/25</code> 로 바뀌어 PC A 와 같은 조각에 들어왔습니다.`,
       },
@@ -807,7 +807,7 @@ const LAB_DEFINITIONS = [
         id: 'pc-a-ipconfig-all',
         instruction: 'PC A 에서 <code>ipconfig /all</code> 로 받은 값을 모두 확인하세요.',
         check: context => ipconfigSinceStep(context, 'pcA', 'all'),
-        hints: ['PC A 명령 프롬프트를 보세요.', 'ipconfig /all 을 입력하고 "DHCP 사용", "DHCP 서버", "기본 게이트웨이", "DNS 서버" 줄을 찾아보세요.'],
+        hints: ['PC A 명령 프롬프트를 보세요.', 'PC의 명령 프롬프트에서 <code>ipconfig /all</code>을 실행하고 DHCP 항목을 확인하세요.'],
         answer: 'DHCP 사용: 예, DHCP 서버 192.168.10.1, 기본 게이트웨이 192.168.10.1',
         explanation: 'IP 뿐 아니라 마스크, 게이트웨이, DNS 서버까지 한 번에 받았습니다. 이 값들은 공유기의 DHCP 풀(Pool) 설정에서 나옵니다.',
       },
@@ -899,15 +899,15 @@ const LAB_DEFINITIONS = [
       },
       {
         id: 'browse-name-fail',
-        instruction: '이번엔 이름으로 <code>http://www.netlab.local</code> 에 접속해 보세요.',
+        instruction: '같은 웹 브라우저에서 <code>http://www.netlab.local</code>을 여세요.',
         check: context => browsedSinceStep(context, 'pcA', true, false),
-        hints: ['같은 브라우저 주소창을 쓰세요.', '주소창에 http://www.netlab.local 을 입력하고 Enter 를 누릅니다. 오류 화면이 나오면 다음 단계로 갑니다.'],
+        hints: ['같은 브라우저 주소창을 쓰세요.', '주소창에 <code>http://www.netlab.local</code>을 입력하고 접속 결과를 확인하세요.'],
         answer: '"사이트에 연결할 수 없음" 오류',
         explanation: '같은 서버인데 이름으로는 안 열립니다. 이름을 IP 로 바꾸는 과정(DNS)에 문제가 있다는 신호입니다.',
       },
       {
         id: 'nslookup-fail',
-        instruction: 'PC A 명령 프롬프트에서 <code>nslookup www.netlab.local</code> 로 DNS 에 직접 물어보세요.',
+        instruction: '<code>PC A</code>에서 <code>nslookup www.netlab.local</code>을 실행하세요.',
         check: context => context.eventsSinceStep('nslookup').some(event => event.deviceId === 'pcA'),
         hints: ['PC A 명령 프롬프트를 보세요.', 'nslookup www.netlab.local 을 입력하고 "서버:"와 "Address:" 줄을 봅니다.'],
         answer: 'DNS request timed out, 서버 Address 192.168.10.200',
@@ -923,7 +923,7 @@ const LAB_DEFINITIONS = [
       },
       {
         id: 'quiz-dns-server',
-        instruction: '진짜 DNS 서버를 찾아보세요.',
+        instruction: '장비 목록에서 DNS 서비스를 제공하는 서버를 찾으세요.',
         quiz: {
           question: '이 실습실에서 DNS 서비스를 하는 장비의 IP 는?',
           options: ['192.168.10.200', '192.168.10.100', '192.168.10.10', '192.168.10.1'],
@@ -940,7 +940,7 @@ const LAB_DEFINITIONS = [
         check: context => context.ipOf('pcA').dns === '192.168.10.100',
         hints: ['PC A IP 설정 창의 "DNS 서버" 칸을 보세요.', 'DNS 서버 칸을 192.168.10.100 으로 바꾸고 "적용"을 누릅니다. IP 와 마스크는 그대로 둡니다.'],
         answer: 'PC A DNS 서버 192.168.10.100',
-        explanation: '이제 PC A 는 이름을 SRV1 에게 물어봅니다.',
+        explanation: '<code>PC A</code>는 DNS 질의를 <code>SRV1</code>에 보냅니다.',
       },
       {
         id: 'browse-name-success',
@@ -948,7 +948,7 @@ const LAB_DEFINITIONS = [
         check: context => browsedSinceStep(context, 'pcA', true, true),
         hints: ['PC A 웹 브라우저를 보세요.', '주소창에 http://www.netlab.local 을 입력하고 Enter 를 누릅니다.'],
         answer: '이름으로 접속 성공',
-        explanation: '이름이 192.168.10.100 으로 바뀐 뒤 같은 서버에 접속했습니다. 원하면 nslookup www.netlab.local 로 결과도 확인해 보세요.',
+        explanation: '이름이 192.168.10.100 으로 바뀐 뒤 같은 서버에 접속했습니다. DNS 조회 결과는 <code>nslookup www.netlab.local</code>로 확인합니다.',
       },
     ],
     summary:
@@ -1004,7 +1004,7 @@ const LAB_DEFINITIONS = [
         check: context => accessVlanOf(context, 'pcA') === 10 && accessVlanOf(context, 'pcB') === 20,
         hints: ['PC A 는 SW1 Fa0/1, PC B 는 SW1 Fa0/2 에 꽂혀 있습니다.', '설정 모드에서 <code>interface fa0/1</code> → <code>switchport mode access</code> → <code>switchport access vlan 10</code>, 그다음 <code>interface fa0/2</code> 도 같은 방식으로 vlan 20 을 넣습니다.'],
         answer: '<code>configure terminal</code><br><code>interface fa0/1</code><br><code>switchport mode access</code><br><code>switchport access vlan 10</code><br><code>interface fa0/2</code><br><code>switchport mode access</code><br><code>switchport access vlan 20</code><br><code>end</code>',
-        explanation: '이제 Fa0/1 은 영업, Fa0/2 는 개발 VLAN 입니다.',
+        explanation: '<code>Fa0/1</code>은 영업 VLAN, <code>Fa0/2</code>는 개발 VLAN에 속합니다.',
       },
       {
         id: 'show-vlan-sw1',
@@ -1012,7 +1012,7 @@ const LAB_DEFINITIONS = [
         check: context => context.cliSinceStep(['sw1'], ['show vlan brief']),
         hints: ['SW1 콘솔을 보세요.', '설정 모드라면 <code>end</code> 로 나온 뒤 <code>show vlan brief</code> 를 입력합니다. 설정 모드에서 바로 보려면 앞에 <code>do</code> 를 붙입니다.'],
         answer: 'VLAN 10 SALES: Fa0/1, VLAN 20 DEV: Fa0/2',
-        explanation: '표의 Ports 칸에서 각 VLAN 에 속한 포트를 확인할 수 있습니다.',
+        explanation: '<code>Ports</code> 열에 VLAN별 포트가 표시됩니다.',
       },
       {
         id: 'ping-after-vlan',
@@ -1109,9 +1109,9 @@ const LAB_DEFINITIONS = [
     steps: [
       {
         id: 'symptom',
-        instruction: 'PC A 에서 <code>ping 192.168.20.10</code> (PC B) 을 해 보세요.',
+        instruction: '<code>PC A</code>에서 <code>ping 192.168.20.10</code>을 실행하세요.',
         check: context => pingFailedSinceStep(context, 'pcA', '192.168.20.10'),
-        hints: ['PC A 명령 프롬프트를 보세요.', 'ping 192.168.20.10 을 입력하고 응답 메시지를 읽어 봅니다.'],
+        hints: ['PC A 명령 프롬프트를 보세요.', '명령 프롬프트에서 <code>ping 192.168.20.10</code>을 실행하고 응답을 확인하세요.'],
         answer: '192.168.10.1의 응답: 대상 호스트에 연결할 수 없습니다.',
         explanation: 'R1(192.168.10.1)이 "그 목적지로 가는 길을 모른다"고 답했습니다. Windows 는 이 답장도 "받음"으로 세지만 실제로는 실패입니다.',
       },
@@ -1129,13 +1129,13 @@ const LAB_DEFINITIONS = [
         check: context => context.hasRoute('r1', '192.168.20.10'),
         hints: ['형식은 <code>ip route 목적지네트워크 마스크 다음홉</code> 이고 설정 모드에서 입력합니다.', '<code>configure terminal</code> 후 <code>ip route 192.168.20.0 255.255.255.0 10.0.12.2</code> 를 입력합니다.'],
         answer: '<code>enable</code><br><code>configure terminal</code><br><code>ip route 192.168.20.0 255.255.255.0 10.0.12.2</code><br><code>end</code>',
-        explanation: 'R1 은 이제 192.168.20.0/24 로 가는 패킷을 10.0.12.2(R2)에게 넘깁니다.',
+        explanation: '<code>R1</code>은 <code>192.168.20.0/24</code>로 가는 패킷을 <code>10.0.12.2</code>로 전달합니다.',
       },
       {
         id: 'ping-half',
         instruction: 'PC A 에서 다시 <code>ping 192.168.20.10</code>',
         check: context => pingFailedSinceStep(context, 'pcA', '192.168.20.10'),
-        hints: ['메시지가 어떻게 바뀌었는지 보세요.', 'ping 192.168.20.10 결과가 "요청 시간이 만료되었습니다."면 다음으로 갑니다.'],
+        hints: ['메시지가 어떻게 바뀌었는지 보세요.', '<code>ping 192.168.20.10</code>의 응답 여부를 확인하세요.'],
         answer: '요청 시간이 만료되었습니다.',
         explanation: '요청은 R1, R2 를 지나 PC B 까지 갑니다. 그런데 PC B 의 응답을 받은 R2 가 192.168.10.0/24 로 가는 길을 몰라 버립니다. 돌아오는 길이 없는 것입니다.',
       },
@@ -1145,13 +1145,13 @@ const LAB_DEFINITIONS = [
         check: context => context.hasRoute('r2', '192.168.10.10'),
         hints: ['라우터 R2(위층) 콘솔을 여세요. 먼저 <code>show ip route</code> 로 표를 봐도 좋습니다.', '<code>configure terminal</code> 후 <code>ip route 192.168.10.0 255.255.255.0 10.0.12.1</code> 을 입력합니다.'],
         answer: '<code>enable</code><br><code>configure terminal</code><br><code>ip route 192.168.10.0 255.255.255.0 10.0.12.1</code><br><code>end</code>',
-        explanation: '이제 양쪽 라우터가 서로의 뒤쪽 네트워크를 압니다.',
+        explanation: '두 라우터의 경로 표에 상대 LAN이 등록됐습니다.',
       },
       {
         id: 'ping-success',
         instruction: 'PC A 에서 <code>ping 192.168.20.10</code> 으로 통신을 확인하세요.',
         check: context => pingSucceededSinceStep(context, 'pcA', '192.168.20.10'),
-        hints: ['PC A 명령 프롬프트를 보세요.', 'ping 192.168.20.10 을 입력합니다. TTL 이 126 인 이유도 생각해 보세요.'],
+        hints: ['PC A 명령 프롬프트를 보세요.', 'ping 192.168.20.10 을 입력합니다. 응답의 TTL을 확인하세요.'],
         answer: '성공, TTL=126',
         explanation: '라우터 두 대를 지나서 TTL 이 128 에서 2 줄었습니다.',
       },
@@ -1219,7 +1219,7 @@ const LAB_DEFINITIONS = [
         check: context => inspectedSinceStep(context, ['sw1', 'pcC']),
         hints: ['스위치 SW1 의 Fa0/3 LED 를 보세요.', '스위치를 클릭해 가까이 봅니다. Fa0/3 LED 가 켜져 있으면 선은 정상입니다.'],
         answer: 'Fa0/3 LED 켜짐, 링크 정상',
-        explanation: '선은 정상입니다. 다음 단계로 갑니다.',
+        explanation: '스위치 포트와 케이블의 링크가 정상입니다.',
       },
       {
         id: 'case1-ipconfig',
@@ -1274,7 +1274,7 @@ const LAB_DEFINITIONS = [
         instruction: '원인 찾기: PC B 에서 <code>nslookup www.netlab.local</code> 이나 <code>ipconfig /all</code> 로 DNS 설정을 확인하세요.',
         check: context =>
           context.eventsSinceStep('nslookup').some(event => event.deviceId === 'pcB') || ipconfigSinceStep(context, 'pcB', 'all'),
-        hints: ['PC B 명령 프롬프트를 보세요.', 'nslookup 결과의 서버 Address, 또는 ipconfig /all 의 DNS 서버 줄을 PC A 와 비교해 보세요.'],
+        hints: ['PC B 명령 프롬프트를 보세요.', '<code>PC B</code>에서 <code>nslookup</code> 또는 <code>ipconfig /all</code>로 DNS 서버 주소를 읽고 <code>PC A</code>의 출력과 비교하세요.'],
         answer: 'PC B 의 DNS 서버가 192.168.10.1 (아무 서비스도 없는 주소)',
         explanation: 'PC B 는 DNS 서버로 192.168.10.1 을 쓰고 있는데, 이 실습실에는 그 주소의 장비가 없습니다. 정상 자리(PC A)는 192.168.10.100 을 씁니다.',
       },
@@ -1285,7 +1285,7 @@ const LAB_DEFINITIONS = [
         check: context => context.ipOf('pcB').dns === '192.168.10.100',
         hints: ['PC B IP 설정의 DNS 서버 칸을 보세요.', 'DNS 서버 칸에 192.168.10.100 을 넣고 "적용"을 누릅니다.'],
         answer: 'PC B DNS 서버 192.168.10.100',
-        explanation: 'PC B 도 이제 SRV1 에게 이름을 물어봅니다.',
+        explanation: '<code>PC B</code>도 DNS 질의를 <code>SRV1</code>에 보냅니다.',
       },
       {
         id: 'case2-retest',

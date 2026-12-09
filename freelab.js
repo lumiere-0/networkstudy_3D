@@ -31,8 +31,8 @@ const FreeLab = (() => {
   const DESCRIPTIONS = {
     pc: '자유 실습실 PC 입니다. 화면을 클릭하면 IP 설정, 명령 프롬프트, 웹 브라우저를 열 수 있습니다.',
     server: '자유 실습실 서버입니다. 웹 서비스를 켜고 끌 수 있습니다.',
-    switch: '8포트 스위치입니다. 같은 네트워크 안의 장비끼리 데이터를 전달합니다. "콘솔 열기"로 명령을 입력할 수 있습니다.',
-    router: '3포트 라우터입니다. 포트마다 다른 네트워크의 IP 를 가집니다. "콘솔 열기"로 명령을 입력할 수 있습니다.',
+    switch: '8포트 스위치입니다. 같은 네트워크 안의 장비끼리 데이터를 전달합니다. 설정 명령은 장비 콘솔에 입력합니다.',
+    router: '3포트 라우터입니다. 포트마다 다른 네트워크의 IP 를 가집니다. 설정 명령은 장비 콘솔에 입력합니다.',
   };
 
   const ID_PREFIXES = { pc: 'pc', switch: 'sw', router: 'r', server: 'srv' };
@@ -497,7 +497,7 @@ const FREE_DEMO_LAB = {
       check: context => context.eventsSinceStep('free-save').length > 0,
       hints: ['실습 안내 탭 아래쪽 "저장과 되돌리기" 칸을 보세요.', '이름은 비워 둬도 됩니다. 저장 목록에 시각과 함께 한 줄이 생깁니다.'],
       answer: '"지금 상태 저장" 버튼을 누릅니다.',
-      explanation: '실험하기 전에 정상 상태를 저장해 두면, 무엇을 바꿨든 그 시점으로 한 번에 돌아올 수 있습니다.',
+      explanation: '저장본에는 저장 시점의 배선과 설정이 남습니다.',
     },
     {
       id: 'ping-ok',
@@ -517,7 +517,7 @@ const FREE_DEMO_LAB = {
     },
     {
       id: 'service-off',
-      instruction: '이제 장애를 만듭니다. <strong>장비</strong> 목록에서 외부 웹 서버의 "웹 서비스 끄기"를 누르세요.',
+      instruction: '장비 목록에서 외부 웹 서버의 웹 서비스를 끄세요.',
       check: context => context.webServiceOf('web') === 'off',
       hints: ['실습 안내 탭의 "장비" 칸에서 외부 웹 서버 줄을 찾습니다.', '서버 줄에 웹 서비스 켜기, 끄기 버튼이 있습니다.'],
       answer: '외부 웹 서버 줄의 "웹 서비스 끄기"를 누릅니다.',
@@ -525,7 +525,7 @@ const FREE_DEMO_LAB = {
     },
     {
       id: 'compare',
-      instruction: '같은 출발지와 목적지로 ping 테스트와 웹 접속 테스트를 둘 다 다시 해 보세요. 결과가 어떻게 다른가요?',
+      instruction: '통신 테스트에서 같은 출발지와 목적지로 <code>ping</code>과 웹 요청을 다시 보내세요.',
       check: context => freePingOkSinceStep(context) && freeWebTestSinceStep(context, false, 'service-off'),
       hints: ['두 테스트를 모두 해야 넘어갑니다.', 'ping 은 성공하고 웹 접속은 "웹 서비스가 꺼져 있음"으로 멈춥니다.'],
       answer: 'ping 테스트 한 번, 웹 접속 테스트 한 번.',
@@ -533,15 +533,15 @@ const FREE_DEMO_LAB = {
     },
     {
       id: 'view-stop',
-      instruction: '"한 단계씩 보기"를 눌러 구성도 탭에서 단계를 넘겨 보세요. 빨간 <strong>여기서 멈춤</strong> 단계에서 판단 근거를 확인합니다.',
+      instruction: '구성도의 통신 경로에서 요청이 멈춘 장비와 판단 근거를 확인하세요.',
       check: context => context.eventsSinceStep('free-trace-view').some(event => event.code === 'service-off'),
-      hints: ['통신 테스트 결과 아래 "한 단계씩 보기" 버튼이 있습니다.', '다음 단계 버튼으로 넘기거나 목록에서 "여기서 멈춤" 줄을 바로 누릅니다.'],
+      hints: ['통신 테스트 결과 아래 "한 단계씩 보기" 버튼이 있습니다.', '경로 목록에서 중단 지점이 표시된 행을 확인하세요.'],
       answer: '한 단계씩 보기 → "여기서 멈춤: 외부 웹 서버의 웹 서비스가 꺼져 있음" 단계를 엽니다.',
       explanation: '멈춘 곳은 라우터가 아니라 서버입니다. 네트워크 경로 문제였다면 라우터나 PC 에서 멈췄을 것입니다.',
     },
     {
       id: 'service-on',
-      instruction: '웹 서비스를 다시 켜고 웹 접속 테스트를 해 보세요.',
+      instruction: '서버의 웹 서비스를 켠 뒤 같은 주소로 웹 요청을 보내세요.',
       check: context => context.webServiceOf('web') === 'on' && freeWebTestSinceStep(context, true),
       hints: ['장비 칸에서 외부 웹 서버의 "웹 서비스 켜기"를 누릅니다.', '켠 다음 웹 접속 테스트를 다시 합니다.'],
       answer: '웹 서비스 켜기 → 웹 접속 테스트.',
@@ -610,7 +610,7 @@ const FREE_NAT_LAB = {
       check: context => natPingSinceStep(context, 'pc1', false),
       hints: ['실습 안내 탭 맨 위 "통신 테스트" 칸입니다.', '목적지 목록에서 "외부 웹 서버 (198.51.100.20)"를 고릅니다.'],
       answer: '출발지 직원 PC 1, 목적지 외부 웹 서버, ping 테스트.',
-      explanation: '실패했습니다. 어디서 멈췄는지는 다음 단계에서 봅니다.',
+      explanation: '외부 ping에 응답이 없습니다. 통신 경로에서 중단 지점을 확인하세요.',
     },
     {
       id: 'nat-view-stop',
@@ -634,7 +634,7 @@ const FREE_NAT_LAB = {
       check: context => context.natOverload('r1')?.interface === 'Gi0/1' && context.natPermits('r1', '192.168.0.11') && context.natPermits('r1', '192.168.0.12'),
       hints: ['access-list 1 은 "192.168.0.x 로 시작하는 주소"를 고르는 목록입니다. 0.0.0.255 는 마지막 칸은 아무거나라는 뜻입니다.', 'overload 를 빼면 PC 여러 대가 공인 주소 하나를 같이 쓸 수 없습니다.'],
       answer: 'conf t → access-list 1 permit 192.168.0.0 0.0.0.255 → ip nat inside source list 1 interface g0/1 overload → end',
-      explanation: '이제 사무실 주소(access-list 1)에서 온 패킷은 Gi0/1 의 공인 주소 203.0.113.10 으로 바뀌어 나갑니다. 여러 PC 가 이 주소 하나를 같이 쓰므로 PAT(overload) 라고 부릅니다.',
+      explanation: '사무실 주소(access-list 1)에서 온 패킷은 Gi0/1 의 공인 주소 203.0.113.10 으로 바뀌어 나갑니다. 여러 PC 가 이 주소 하나를 같이 쓰므로 PAT(overload) 라고 부릅니다.',
     },
     {
       id: 'nat-ping-ok',
@@ -648,7 +648,7 @@ const FREE_NAT_LAB = {
       id: 'nat-view-step',
       instruction: '"한 단계씩 보기"에서 <strong>NAT 주소 바꿈</strong> 단계를 열어 보내는 주소가 어떻게 바뀌었는지 보세요.',
       check: context => context.eventsSinceStep('free-trace-view').some(event => event.frameKind === 'nat'),
-      hints: ['단계 목록에서 "NAT 주소 바꿈 (R1)" 줄을 누릅니다.', 'R1 앞뒤 단계의 [보내는 주소 → 받는 주소] 도 비교해 보세요.'],
+      hints: ['단계 목록에서 "NAT 주소 바꿈 (R1)" 줄을 누릅니다.', 'R1 앞뒤 단계에서 보내는 주소와 받는 주소를 비교하세요.'],
       answer: '"NAT 주소 바꿈 (R1): 보내는 주소 192.168.0.11:1 → 203.0.113.10:1" 단계를 엽니다.',
       explanation: 'R1 안쪽 구간에서는 보내는 주소가 192.168.0.11, 바깥 구간에서는 203.0.113.10 입니다. 응답이 돌아오면 R1 이 변환 표를 보고 받는 주소를 다시 192.168.0.11 로 되돌립니다.',
     },
@@ -664,7 +664,7 @@ const FREE_NAT_LAB = {
       id: 'nat-table',
       instruction: 'R1 콘솔에서 <code>show ip nat translations</code> 로 변환 표를 확인하세요.',
       check: context => context.cliSinceStep(['r1'], ['show ip nat translations']),
-      hints: ['R1 콘솔을 열고 enable 다음에 입력합니다. 줄여서 sh ip nat tr 도 됩니다.', '실습 안내 탭의 라우터 칸 아래 "변환 표"에서도 같은 내용을 볼 수 있습니다.'],
+      hints: ['R1 콘솔을 열고 enable 다음에 입력합니다. 줄여서 sh ip nat tr 도 됩니다.', '실습 안내의 라우터 항목에서 변환 표를 확인하세요.'],
       answer: 'enable → show ip nat translations',
       explanation: 'Inside local 은 PC 의 진짜 주소, Inside global 은 바뀐 공인 주소입니다. 203.0.113.10:1 은 PC 1, 203.0.113.10:2 는 PC 2 로 구별합니다. 응답이 오면 이 줄을 보고 원래 PC 로 되돌립니다.',
     },

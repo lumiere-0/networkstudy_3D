@@ -284,7 +284,7 @@ const CDP_LAB = {
       check: context => cleanPingSinceStep(context, 'pcA', '192.168.10.20'),
       hints: ['PC A 의 명령 프롬프트를 보세요.', 'PC A 모니터를 클릭하고 "명령 프롬프트"에서 ping 192.168.10.20 을 입력합니다.'],
       answer: 'PC A 명령 프롬프트: ping 192.168.10.20 → 응답 4개',
-      explanation: 'PC A → SW1 → SW2 → PC B 경로가 정상입니다. 이제 문서(구성도)를 봅니다.',
+      explanation: '<code>PC A → SW1 → SW2 → PC B</code> 경로의 ping이 성공했습니다.',
     },
     {
       id: 'view-doc',
@@ -328,7 +328,7 @@ const CDP_LAB = {
     },
     {
       id: 'local-port',
-      instruction: '출력을 읽어 보세요.',
+      instruction: '출력을 확인하세요.',
       quiz: { question: 'SW2 는 SW1 의 어느 포트에 연결돼 있나요? (Local Intrfce 칸)', options: ['Fa0/1', 'Fa0/6', 'Fa0/3'], answer: 'Fa0/6' },
       hints: ['Device ID 가 SW2 인 줄을 보세요.', '두 번째 칸 Local Intrfce 가 "내(SW1) 포트"입니다. Fas 0/6 은 FastEthernet0/6 입니다.'],
       answer: 'Fa0/6',
@@ -347,9 +347,9 @@ const CDP_LAB = {
       live: true,
       instruction: '<strong>구성도 고치기.</strong> 구성도 탭 아래 "구성도 고치기"에서 업링크를 SW1 Fa0/6 ↔ SW2 Fa0/3 으로 바꾸고 반영하세요.',
       check: context => context.documentationMatches('uplink'),
-      hints: ['구성도 탭 아래쪽 입력칸을 보세요.', 'SW1 쪽 포트를 Fa0/6, SW2 쪽 포트를 Fa0/3 으로 고르고 "구성도에 반영"을 누릅니다.'],
+      hints: ['구성도 탭 아래쪽 입력칸을 보세요.', '<code>show cdp neighbors</code>의 로컬 포트와 상대 포트를 구성도 입력값으로 쓰세요.'],
       answer: '구성도 업링크: SW1 Fa0/6 ↔ SW2 Fa0/3',
-      explanation: '이제 구성도가 실제 배선과 같습니다. 다음 작업자는 이 문서를 믿어도 됩니다.',
+      explanation: '구성도 포트 번호와 실제 배선이 일치합니다.',
     },
     {
       id: 'restore',
@@ -410,7 +410,7 @@ const CDP_LAB = {
         instruction: '실제 업링크 포트를 장비에서 찾아내세요. 한 가지 방법이 안 되면 다른 방법을 씁니다.',
         check: context => ranCli(context, ['sw1', 'sw2'], 'show cdp neighbors', event => event.neighborCount > 0)
           || ranCli(context, ['sw1', 'sw2'], 'show lldp neighbors', event => event.neighborCount > 0),
-        hints: ['SW1 에서 show cdp neighbors 를 해 보세요. 비어 있다면 SW2 쪽이 CDP 를 말하지 않는 것입니다.', 'SW2 는 CDP 가 꺼져 있습니다. 두 스위치에서 lldp run 을 켜고 show lldp neighbors 를 보거나, SW2 에서 cdp run 을 켭니다.'],
+        hints: ['<code>SW1</code>에서 <code>show cdp neighbors</code>를 실행해 인접 장비 목록을 확인하세요.', '두 스위치의 CDP·LLDP 설정과 <code>show lldp neighbors</code> 출력을 확인하세요.'],
         answer: 'SW1, SW2: lldp run → show lldp neighbors → SW1 Fa0/8 ↔ SW2 Fa0/5',
         explanation: '실제 업링크는 SW1 Fa0/8 ↔ SW2 Fa0/5 로 옮겨져 있었습니다.',
       },
@@ -510,7 +510,7 @@ const DUPLEX_LAB = {
       id: 'where-first',
       instruction: '어디부터 확인할지 고르세요.',
       quiz: {
-        question: 'LED 는 켜져 있고 ping 이 일부는 성공합니다. 무엇부터 볼까요?',
+        question: '링크 LED는 켜져 있고 일부 ping만 응답합니다. 먼저 확인할 항목을 고르세요.',
         options: ['랜선 LED 부터 (링크가 끊겼는지)', '양쪽 스위치 업링크 포트의 속도, 듀플렉스, 오류 카운터', 'PC A 의 IP 설정'],
         answer: '양쪽 스위치 업링크 포트의 속도, 듀플렉스, 오류 카운터',
       },
@@ -542,7 +542,7 @@ const DUPLEX_LAB = {
         options: ['SW1 이 속도와 듀플렉스를 고정해 협상을 안 하니, 협상 상대가 없는 SW2 는 half 로 떨어졌다', 'SW2 랜선이 불량이다', 'SW2 는 원래 10Mb/s 장비다'],
         answer: 'SW1 이 속도와 듀플렉스를 고정해 협상을 안 하니, 협상 상대가 없는 SW2 는 half 로 떨어졌다',
       },
-      hints: ['SW1 의 설정을 show running-config 에서 확인해 보세요.', 'SW1 Fa0/8 아래에 speed 100, duplex full 이 있습니다. auto 쪽은 상대가 협상하지 않으면 속도는 맞추지만 듀플렉스는 half 로 둡니다.'],
+      hints: ['<code>SW1</code>의 콘솔에서 <code>show running-config</code>를 확인하세요.', '두 스위치의 연결 포트에서 <code>speed</code>와 <code>duplex</code> 설정을 비교하세요.'],
       answer: 'SW1 이 속도와 듀플렉스를 고정해 협상을 안 하니, 협상 상대가 없는 SW2 는 half 로 떨어졌다',
       explanation: '한쪽만 고정(hard-code)하면 다른 쪽 자동 협상이 실패해 half 로 떨어집니다. 그래서 "양쪽 모두 auto" 또는 "양쪽 모두 같은 값으로 고정"이 규칙입니다.',
     },
@@ -554,7 +554,7 @@ const DUPLEX_LAB = {
       check: context => context.linkUp('sw1', 'Fa0/8') && context.mediaOf('sw1', 'Fa0/8').duplex === context.mediaOf('sw1', 'Fa0/8').peerDuplex,
       hints: ['방법은 두 가지입니다. SW1 을 auto 로 되돌리거나, SW2 도 같은 값으로 고정합니다.', 'SW1: conf t → int fa0/8 → speed auto → duplex auto → end (또는 SW2 에 speed 100, duplex full)'],
       answer: 'SW1 Fa0/8: speed auto, duplex auto',
-      explanation: context => `이제 양쪽 모두 ${context.mediaOf('sw1', 'Fa0/8').duplex}-duplex 입니다.`,
+      explanation: context => `양쪽 포트가 <code>${context.mediaOf('sw1', 'Fa0/8').duplex}-duplex</code>입니다.`,
     },
     {
       id: 'clear',
@@ -563,7 +563,7 @@ const DUPLEX_LAB = {
       check: context => ranCliOnAll(context, ['sw1', 'sw2'], 'clear counters'),
       hints: ['카운터는 장비를 켠 뒤로 계속 쌓이므로, 예전 오류와 새 오류가 섞여 있습니다.', '각 스위치에서 enable → clear counters'],
       answer: 'SW1#, SW2#: clear counters',
-      explanation: '이제부터 늘어나는 숫자는 고친 뒤에 생긴 것입니다.',
+      explanation: '카운터에는 초기화 이후의 수치만 남습니다.',
     },
     {
       id: 'retest',
@@ -586,7 +586,7 @@ const DUPLEX_LAB = {
           const counters = context.countersOf(switchId, 'Fa0/8');
           return counters.input > 0 && counters.crc === 0 && counters.lateCollisions === 0;
         }),
-      hints: ['clear counters 뒤에 ping 을 했으니 packets input 은 늘었어야 합니다.', '양쪽 show interfaces fa0/8 에서 "0 CRC", "0 late collision" 을 확인합니다. 오류가 남아 있다면 clear counters 뒤 다시 ping 해 보세요.'],
+      hints: ['clear counters 뒤에 ping 을 했으니 packets input 은 늘었어야 합니다.', '양쪽 show interfaces fa0/8 에서 "0 CRC", "0 late collision" 을 확인합니다. 오류가 남으면 <code>clear counters</code> 실행 후 <code>ping</code>을 다시 보내세요.'],
       answer: '양쪽: packets input 증가, CRC 0, late collision 0',
       explanation: '트래픽은 지나갔는데 새 오류는 0 입니다. 고친 것이 맞다는 증거입니다.',
     },
@@ -699,7 +699,7 @@ const POE_LAB = {
       id: 'where-first',
       instruction: '어디부터 확인할지 고르세요.',
       quiz: {
-        question: '랜선은 꽂혔는데 PoE 로 켜지는 AP 에 불이 안 들어옵니다. 무엇부터 볼까요?',
+        question: '랜선은 연결됐지만 PoE 장비의 전원이 꺼져 있습니다. 먼저 확인할 항목을 고르세요.',
         options: ['AP2 가 불량이라 보고 바로 교체', 'SW1 이 줄 수 있는 PoE 전력과 이미 쓰는 전력', 'AP2 의 IP 주소'],
         answer: 'SW1 이 줄 수 있는 PoE 전력과 이미 쓰는 전력',
       },
@@ -711,7 +711,7 @@ const POE_LAB = {
       id: 'evidence',
       instruction: '<strong>증거 확인.</strong> SW1 콘솔에서 다시 <code>show power inline</code> 을 보세요. Fa0/2 줄과 맨 위 Remaining 을 봅니다.',
       check: context => ranCli(context, ['sw1'], 'show power inline'),
-      hints: ['SW1 콘솔입니다.', 'show power inline 을 입력하고 Fa0/2 의 Oper 칸을 봅니다. 로그도 함께 확인해 보세요 (show logging).'],
+      hints: ['SW1 콘솔입니다.', '스위치 콘솔에서 <code>show power inline</code>의 <code>Fa0/2 Oper</code>와 <code>show logging</code>의 전원 로그를 확인하세요.'],
       answer: 'Fa0/2 Oper power-deny, Remaining 14.6',
       explanation: 'Fa0/2 는 power-deny(전력 거부) 상태입니다. show logging 에도 %ILPOWER-5-ILPOWER_POWER_DENY 로그가 남아 있습니다.',
     },
@@ -863,7 +863,7 @@ const ARP_LAB = {
       quiz: { question: '지금 PC A 의 ARP 표에는 무엇이 있을까요?', options: ['PC B, PC C, R1 이 모두 있다', '아무것도 없다', 'PC B 만 있다'], answer: '아무것도 없다', acceptAny: true },
       hints: ['ARP 표는 통신하면서 채워집니다.', '아직 아무에게도 묻지 않았습니다.'],
       answer: '아무것도 없다',
-      explanation: '예상을 적었습니다. 이제 직접 확인합니다.',
+      explanation: '예상을 기록했습니다.',
     },
     {
       id: 'observe-empty',
@@ -876,7 +876,7 @@ const ARP_LAB = {
     },
     {
       id: 'first-ping',
-      instruction: '이제 PC A 에서 <code>ping 192.168.10.20</code> 으로 PC B 에게 처음 말을 걸어 보세요.',
+      instruction: '<code>PC A</code>에서 <code>ping 192.168.10.20</code>을 한 번 실행하세요.',
       check: context => cleanPingSinceStep(context, 'pcA', '192.168.10.20'),
       hints: ['PC A 명령 프롬프트입니다.', 'ping 192.168.10.20'],
       answer: 'PC A: ping 192.168.10.20 성공',
@@ -884,7 +884,7 @@ const ARP_LAB = {
     },
     {
       id: 'view-arp',
-      instruction: '<strong>구성도 탭</strong>에서 "마지막 통신"을 처음부터 한 단계씩 넘겨 보세요. 맨 처음 나가는 것이 무엇인지, 누구에게 퍼지는지 봅니다.',
+      instruction: '<strong>구성도 탭</strong>에서 마지막 통신의 첫 프레임 종류와 도착 장비를 확인하세요.',
       check: context => viewedDiagram(context, event => (event.traceKinds ?? []).includes('arp-request')),
       hints: ['오른쪽 패널의 구성도 탭입니다.', '"마지막 통신" 목록의 1번(ARP 요청)을 누르면 퍼지는 경로가 그림에 표시됩니다.'],
       answer: '1. ARP 요청 (PC A → 모두) 2. ARP 응답 (PC B → PC A) 3. Echo 요청 4. Echo 응답',
@@ -900,7 +900,7 @@ const ARP_LAB = {
     },
     {
       id: 'predict-second',
-      instruction: '<strong>예상.</strong> 같은 ping 을 한 번 더 하면 어떨까요?',
+      instruction: '같은 주소로 <code>ping</code>을 다시 보낼 때 ARP 요청이 나오는지 고르세요.',
       quiz: { question: '두 번째 ping 에서도 ARP 요청이 나갈까요?', options: ['나간다 (ping 할 때마다 묻는다)', '안 나간다 (ARP 표에 이미 있다)'], answer: '안 나간다 (ARP 표에 이미 있다)', acceptAny: true },
       hints: ['방금 ARP 표에 무엇이 생겼나요?', '이미 아는 MAC 은 다시 묻지 않습니다.'],
       answer: '안 나간다 (ARP 표에 이미 있다)',
@@ -931,7 +931,7 @@ const ARP_LAB = {
       id: 'predict-gateway',
       instruction: '<strong>예상.</strong> 이번에는 다른 네트워크에 있는 서버(192.168.20.100)로 ping 합니다.',
       quiz: {
-        question: 'PC A 는 누구의 MAC 주소를 ARP 로 물어볼까요?',
+        question: '<code>PC A</code>가 ARP로 조회할 MAC 주소의 장비를 고르세요.',
         options: ['서버 192.168.20.100 의 MAC', '게이트웨이 R1(192.168.10.1)의 MAC', '아무에게도 묻지 않는다'],
         answer: '게이트웨이 R1(192.168.10.1)의 MAC',
         acceptAny: true,
@@ -959,7 +959,7 @@ const ARP_LAB = {
       },
       hints: ['방금 ARP 표에 생긴 주소를 떠올리세요.', 'IP 는 끝까지 서버 주소지만, MAC 은 구간마다 바뀝니다.'],
       answer: '다음에 건네받을 장비(게이트웨이)의 MAC',
-      explanation: 'IP 주소(받는 사람 192.168.20.100)는 끝까지 그대로지만, MAC 주소는 구간마다 "다음 장비"로 바뀝니다. R1 은 192.168.20.0 쪽에서 다시 서버의 MAC 을 ARP 로 묻습니다 (R1 에서 show ip arp 로 확인할 수 있습니다).',
+      explanation: '목적지 IP <code>192.168.20.100</code>은 그대로이고 목적지 MAC은 다음 홉에 맞춰 바뀝니다. <code>R1</code>의 <code>show ip arp</code>에 서버 MAC이 표시됩니다.',
     },
   ],
   summary: '같은 네트워크면 상대 IP 의 MAC 을, 다른 네트워크면 <strong>게이트웨이</strong>의 MAC 을 ARP 로 묻습니다. 요청은 모두에게(브로드캐스트), 응답은 주인만 1:1 로 보냅니다. 한 번 알아낸 MAC 은 ARP 표(arp -a)에 적어 두고 다시 묻지 않습니다.',
@@ -1010,7 +1010,7 @@ const ARP_LAB = {
         check: context => context.ipOf('pcA').gateway === '192.168.10.1',
         hints: ['PC A 의 IP 설정 화면입니다.', '기본 게이트웨이를 192.168.10.1 로 바꾸고 적용합니다.'],
         answer: 'PC A 기본 게이트웨이 192.168.10.1',
-        explanation: '이제 ARP 요청에 R1 이 대답할 수 있습니다.',
+        explanation: '<code>R1</code>이 ARP 요청에 응답합니다.',
       },
       {
         id: 'r-retest',
@@ -1093,9 +1093,9 @@ const STP_LAB = {
       onEnter(api) {
         api.plug('cable5', 1, 'sw3', 'Fa0/7');
       },
-      instruction: '<strong>변화.</strong> 시설팀이 SW2 Fa0/8 ↔ SW3 Fa0/7 랜선을 꽂았습니다. 이제 SW1, SW2, SW3 가 삼각형(고리)으로 이어졌습니다. 그런데 네트워크는 멀쩡합니다.',
+      instruction: '<strong>변화.</strong> 시설팀이 SW2 Fa0/8 ↔ SW3 Fa0/7 랜선을 꽂았습니다. <code>SW1</code>, <code>SW2</code>, <code>SW3</code>가 물리적으로 고리를 이룹니다.',
       quiz: {
-        question: '고리가 생겼는데 왜 브로드캐스트 폭풍이 안 생겼는지 알려면 무엇부터 볼까요?',
+        question: '고리가 생긴 뒤에도 브로드캐스트 폭풍이 없습니다. 먼저 확인할 항목을 고르세요.',
         options: ['새 랜선을 바로 뽑는다', '스위치에서 show spanning-tree 로 막힌 포트가 있는지 본다', 'PC 의 IP 를 확인한다'],
         answer: '스위치에서 show spanning-tree 로 막힌 포트가 있는지 본다',
       },
@@ -1114,7 +1114,7 @@ const STP_LAB = {
     },
     {
       id: 'root',
-      instruction: '출력 위쪽 Root ID 를 읽고, 필요하면 다른 스위치에서도 show spanning-tree 를 해 보세요.',
+      instruction: '두 스위치의 <code>show spanning-tree</code> 출력에서 <code>Root ID</code>를 비교하세요.',
       quiz: { question: '루트 브리지는 어느 스위치인가요?', options: ['SW1', 'SW2', 'SW3'], answer: 'SW1' },
       hints: ['Root ID 의 Address 가 어느 스위치 MAC 인지 봅니다. 장비 카드에 MAC 이 있습니다.', '우선순위가 모두 32769 로 같으니 MAC 이 가장 낮은 SW1 이 루트입니다. SW1 에서 보면 "This bridge is the root" 가 나옵니다.'],
       answer: 'SW1',
@@ -1142,7 +1142,7 @@ const STP_LAB = {
     },
     {
       id: 'cut',
-      instruction: '<strong>장애 재현.</strong> 쓰던 길 SW1 ↔ SW3 랜선(SW3 Fa0/8)을 뽑아 보세요.',
+      instruction: '<strong>장애 재현.</strong> 쓰던 길 SW1 ↔ SW3 랜선(SW3 Fa0/8)을 뽑으세요.',
       check: context => !context.linkUp('sw3', 'Fa0/8'),
       hints: ['장비 탭이나 3D 화면에서 랜선을 뽑을 수 있습니다.', 'SW1 Fa0/8 ↔ SW3 Fa0/8 랜선의 한쪽 끝을 뽑습니다.'],
       answer: 'SW1 ↔ SW3 랜선 뽑음',
@@ -1162,7 +1162,7 @@ const STP_LAB = {
       check: context => cleanPingSinceStep(context, 'pcA', '192.168.10.20'),
       hints: ['PC A 명령 프롬프트입니다.', 'ping 192.168.10.20'],
       answer: 'PC A: ping 성공 (PC A → SW2 → SW3 → PC B)',
-      explanation: '이제 SW2 ↔ SW3 직접 연결로 통신합니다. 구성도 탭에서 길을 확인해 보세요.',
+      explanation: '프레임은 <code>SW2 ↔ SW3</code> 링크를 지납니다. 구성도에 이 경로가 표시됩니다.',
     },
     {
       id: 'restore',
@@ -1320,7 +1320,7 @@ const LACP_LAB = {
     },
     {
       id: 'stp-po',
-      instruction: '<strong>STP 다시 보기.</strong> SW2 에서 <code>show spanning-tree</code> 를 다시 보세요. 이제 Fa0/7, Fa0/8 대신 무엇이 보이나요?',
+      instruction: '<strong>STP 다시 보기.</strong> SW2 에서 <code>show spanning-tree</code> 의 출력에서 논리 포트를 확인하세요.',
       check: context => ranCli(context, ['sw2'], 'show spanning-tree') && context.stpRole('sw2', 'Fa0/8') === 'Root FWD',
       hints: ['SW2 콘솔입니다.', '표에 Po1 한 줄만 있고 Root FWD 인지 봅니다.'],
       answer: 'SW2: Po1 Root FWD (막힌 포트 없음)',
@@ -1328,7 +1328,7 @@ const LACP_LAB = {
     },
     {
       id: 'pull-one',
-      instruction: '<strong>장애 재현.</strong> 묶인 랜선 둘 중 하나를 뽑아 보세요.',
+      instruction: '<strong>장애 재현.</strong> 이더채널의 물리 랜선 한 가닥을 뽑으세요.',
       check: context => context.linkUp('sw1', 'Fa0/7') !== context.linkUp('sw1', 'Fa0/8'),
       hints: ['장비 탭에서 랜선을 뽑습니다.', 'SW1 Fa0/7 ↔ SW2 Fa0/7 이나 Fa0/8 ↔ Fa0/8 중 한 가닥만 뽑습니다.'],
       answer: '한 가닥 뽑음',
@@ -1385,7 +1385,7 @@ const LACP_LAB = {
         check: context => Boolean(bundledChannel(context, 'sw1') && bundledChannel(context, 'sw2')),
         hints: ['한쪽(또는 양쪽)을 active 로 바꿉니다.', 'SW1: conf t → interface range fa0/7 - 8 → channel-group 1 mode active → end'],
         answer: 'SW1 Fa0/7-8: channel-group 1 mode active',
-        explanation: '이제 묶였습니다 (P).',
+        explanation: '번들에 포함된 포트는 <code>P</code>로 표시됩니다.',
       },
       {
         id: 'r-retest',
@@ -1458,7 +1458,7 @@ const LPM_LAB = {
       check: context => cleanPingSinceStep(context, 'pcA', '10.20.30.50') && cleanPingSinceStep(context, 'pcA', '10.20.40.50'),
       hints: ['PC A 명령 프롬프트입니다.', '두 주소로 한 번씩 ping 합니다.'],
       answer: '두 서버 모두 ping 성공',
-      explanation: '두 서버 모두 통신됩니다. 이제 R1 이 각각 어느 길로 보냈는지 알아봅니다.',
+      explanation: '두 서버가 모두 ping에 응답했습니다.',
     },
     {
       id: 'table',
@@ -1492,7 +1492,7 @@ const LPM_LAB = {
       check: context => ['10.20.30.50', '10.20.40.50'].every(target => context.eventsSinceStep('tracert').some(event => event.deviceId === 'pcA' && event.target === target)),
       hints: ['PC A 명령 프롬프트입니다. tracert 는 PC 명령입니다.', 'tracert 10.20.30.50 과 tracert 10.20.40.50 을 차례로 입력합니다.'],
       answer: '10.20.30.50: 192.168.1.1 → 10.0.13.2 (R3) / 10.20.40.50: 192.168.1.1 → 10.0.12.2 (R2)',
-      explanation: '예상과 비교해 보세요. 10.20.30.50 은 R3, 10.20.40.50 은 R2 로 갔습니다.',
+      explanation: '<code>10.20.30.50</code>의 경로는 <code>R3</code>, <code>10.20.40.50</code>의 경로는 <code>R2</code>를 지났습니다.',
     },
     {
       id: 'route-entry',
@@ -1524,7 +1524,7 @@ const LPM_LAB = {
       check: context => pingFailedSinceStep(context, 'pcA', '10.20.30.50'),
       hints: ['PC A 명령 프롬프트입니다.', 'ping 10.20.30.50'],
       answer: 'ping 실패',
-      explanation: '영업팀 서버로 가지 않습니다. 본사 서버(10.20.40.50)는 어떨까요?',
+      explanation: '영업팀 서버 경로를 삭제했습니다. 본사 서버의 경로는 남아 있습니다.',
     },
     {
       id: 'evidence',
@@ -1532,7 +1532,7 @@ const LPM_LAB = {
       check: context => ranCli(context, ['r1'], 'show ip route'),
       hints: ['R1 콘솔입니다.', 'show ip route 의 S 줄이 몇 개인지 봅니다.'],
       answer: 'S 10.20.0.0/16 via 10.0.12.2 만 남음',
-      explanation: '10.20.30.0/24 경로가 지워졌습니다. 이제 10.20.30.50 은 /16 에만 맞아서 R2 로 갑니다.',
+      explanation: '<code>10.20.30.0/24</code>가 삭제돼 <code>10.20.30.50</code>은 <code>/16</code> 경로의 <code>R2</code>로 갑니다.',
     },
     {
       id: 'loop-trace',
@@ -1707,7 +1707,7 @@ const WIRELESS_LAB = {
       id: 'where-first',
       instruction: '어디부터 확인할지 고르세요.',
       quiz: {
-        question: '유선 장비는 그대로인데 Wi-Fi 만, 사람이 많은 시간에만 나빠집니다. 무엇부터 볼까요?',
+        question: '사람이 많은 시간에 Wi-Fi만 느립니다. 먼저 확인할 항목을 고르세요.',
         options: ['라우터 R1 을 재부팅', '주변 Wi-Fi 들이 어느 채널을 얼마나 쓰는지 조사', 'PC 의 IP 를 고정으로 바꿈'],
         answer: '주변 Wi-Fi 들이 어느 채널을 얼마나 쓰는지 조사',
       },
@@ -1720,7 +1720,7 @@ const WIRELESS_LAB = {
       instruction: '<strong>증거 확인.</strong> 회의실 PC 에서 주변 Wi-Fi 를 조사하거나, AP-회의실을 클릭해 채널 사용률을 보세요.',
       command: commandGuide('회의실 PC 명령 프롬프트', 'pc', 'netsh wlan show networks mode=bssid', 'SSID 마다 "신호"(%) 와 "채널" 줄을 봅니다. 우리 AP(NetLab-Office)와 같은 채널을 쓰는 AP 가 몇 개인지 셉니다.'),
       check: context => surveyedSinceStep(context),
-      hints: ['PC 명령으로도, AP 장비 카드로도 볼 수 있습니다.', 'netsh wlan show networks mode=bssid 를 입력하거나 AP-회의실을 클릭합니다.'],
+      hints: ['PC의 조회 명령이나 AP 장비 카드에서 채널 정보를 확인하세요.', 'netsh wlan show networks mode=bssid 를 입력하거나 AP-회의실을 클릭합니다.'],
       answer: '채널 6: NetLab-Office(우리), Building-Lobby, NEXTDOOR-5F / 채널 1: Cafe_Free / 채널 11: DIRECT-Printer',
       explanation: context => `우리 채널 6 에 로비 AP 와 옆 회사 AP 가 함께 있습니다. 채널 사용률: 1번 ${busyPercent(context, 1)}%, 6번 ${busyPercent(context, 6)}%, 11번 ${busyPercent(context, 11)}%.`,
     },
@@ -2013,7 +2013,7 @@ const NTP_LAB = {
         check: context => ranCli(context, ['sw2'], 'show clock'),
         hints: ['SW2 콘솔입니다.', 'show clock'],
         answer: '* 없는 시각',
-        explanation: '이제 두 스위치 로그를 같은 시간 기준으로 비교할 수 있습니다.',
+        explanation: '두 스위치의 로그가 같은 시간 기준으로 기록됩니다.',
       },
     ],
     summary: 'NTP 를 설정했는데도 * 가 남으면 show ntp status, show ntp associations 로 서버 주소와 도달 여부를 확인합니다.',

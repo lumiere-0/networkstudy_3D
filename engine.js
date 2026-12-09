@@ -73,8 +73,8 @@ const NetEngine = (() => {
     if (normalizedMask.prefixLength <= 30) {
       const hostBits = ~parseIpv4(normalizedMask.mask) >>> 0;
       const hostPart = (addressValue & hostBits) >>> 0;
-      if (hostPart === 0) return '이 주소는 네트워크 자체를 가리키는 네트워크 주소(Network Address)라서 PC 에 쓸 수 없습니다. /24 라면 마지막 칸을 1~254 로 바꿔 보세요.';
-      if (hostPart === hostBits) return '이 주소는 네트워크 전체에 보내는 브로드캐스트 주소(Broadcast Address)라서 PC 에 쓸 수 없습니다. /24 라면 마지막 칸을 1~254 로 바꿔 보세요.';
+      if (hostPart === 0) return '네트워크 주소입니다. IP 설정의 주소와 서브넷 마스크를 확인하세요.';
+      if (hostPart === hostBits) return '브로드캐스트 주소입니다. IP 설정의 주소와 서브넷 마스크를 확인하세요.';
     }
     return '';
   }
@@ -247,7 +247,7 @@ const NetEngine = (() => {
     const cable = world.cables[cableId];
     const device = world.devices[deviceId];
     if (!cable || !device || !device.ports.some(port => port.name === portName)) return { ok: false, message: '없는 랜선이나 포트입니다.' };
-    if (findCableAt(world, deviceId, portName)) return { ok: false, message: '이미 랜선이 꽂힌 포트입니다. 꽂힌 커넥터를 클릭하면 뽑을 수 있습니다.' };
+    if (findCableAt(world, deviceId, portName)) return { ok: false, message: '포트에 랜선이 꽂혀 있습니다. 장비 목록에서 빈 포트를 확인하세요.' };
     cable.ends[endIndex] = { deviceId, portName };
     recordEvent(world, 'plug', { cableId, endIndex, deviceId, portName });
     let linkText = '반대쪽 끝이 아직 장비에 꽂혀 있지 않아 링크는 없습니다.';
@@ -1755,7 +1755,7 @@ const NetEngine = (() => {
       recordEvent(world, 'nslookup', { deviceId, name: result.name, serverAddress: result.serverAddress, result: result.kind ?? 'ok', success: result.ok });
       return { lines };
     }
-    return { lines: [`'${commandName}'은(는) 내부 또는 외부 명령, 실행할 수 있는 프로그램, 또는 배치 파일이 아닙니다.`, 'help 를 입력하면 사용할 수 있는 명령을 볼 수 있습니다.'] };
+    return { lines: [`'${commandName}'은(는) 내부 또는 외부 명령, 실행할 수 있는 프로그램, 또는 배치 파일이 아닙니다.`, '명령 목록은 help로 확인하세요.'] };
   }
 
   /* ---------- 8. 스위치, 라우터 CLI ---------- */
@@ -2271,7 +2271,7 @@ const NetEngine = (() => {
       lines.push(`${entry.protocol.padEnd(5)}${`${entry.insideGlobal}:${entry.globalPort}`.padEnd(22)}${`${entry.insideLocal}:${entry.localPort}`.padEnd(22)}${outside.padEnd(22)}${outside}`);
     }
     for (const entry of nat.statics) lines.push(`${'---'.padEnd(5)}${entry.global.padEnd(22)}${entry.local.padEnd(22)}${'---'.padEnd(22)}---`);
-    if (lines.length === 1) lines.push('', '  (변환 줄이 아직 없습니다. 안쪽 PC 에서 바깥으로 ping 이나 웹 접속을 해 보세요)');
+    if (lines.length === 1) lines.push('', '  (NAT 변환 기록 없음. 내부 PC에서 외부로 통신을 보내세요.)');
     return lines;
   }
 

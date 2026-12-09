@@ -138,8 +138,8 @@ const practiceLabs = [
       {
         id: 'linux-interpret',
         instruction: '두 출력의 차이를 가장 잘 설명하는 문장을 고르세요.',
-        quiz: { question: '어느 목적지에 기본 게이트웨이를 사용할까요?', options: ['외부 웹 서버만', '프린터만', '둘 다'], answer: '외부 웹 서버만' },
-        hints: ['방금 실행한 두 ip route get 줄을 다시 읽어 보세요.', 'via가 있으면 그 주소에 먼저 전달한다는 뜻입니다.'],
+        quiz: { question: '기본 게이트웨이로 가는 목적지를 고르세요.', options: ['외부 웹 서버만', '프린터만', '둘 다'], answer: '외부 웹 서버만' },
+        hints: ['리눅스 터미널에서 두 <code>ip route get</code> 출력의 다음 홉을 비교하세요.', 'via가 있으면 그 주소에 먼저 전달한다는 뜻입니다.'],
         answer: '외부 웹 서버만',
         explanation: '게이트웨이는 직접 연결 네트워크 밖에 있는 목적지로 보낼 때 사용합니다.',
       },

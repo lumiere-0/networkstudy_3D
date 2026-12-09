@@ -73,7 +73,7 @@ const officeLabs = [
         '벽면 포트와 패치 패널은 신호를 통과시킵니다. 스위치까지 연결되어야 양끝의 활성 장비가 링크를 협상합니다.'),
       practiceStep('patch-to-switch', '랜선 3의 끝 2를 SW1의 빈 포트에 꽂고 PC A에서 같은 Ping을 다시 보내세요.',
         ctx => ctx.peerOf('panel', 'P1')?.deviceId === 'sw1' && ctx.linkUp('pcA', 'eth0') && practicePing(ctx, 'pcA', '192.168.10.20', true),
-        ['장비 목록의 랜선 3과 스위치 SW1을 보세요.', '랜선 3 끝 2를 선택해 Fa0/1에 꽂고 두 PC의 링크와 Ping 응답을 확인하세요.'],
+        ['장비 목록의 랜선 3과 스위치 SW1을 보세요.', '장비 목록에서 <code>PP1 P1</code>에 꽂힌 랜선의 반대쪽과 <code>SW1</code>의 빈 포트를 확인하세요.'],
         'PP1 P1 → 랜선 3 → SW1 Fa0/1을 완성합니다.', '패치선이 연결되면 스위치에서 직원 PC까지 신호가 오갑니다.'),
     ],
     summary: '책상에서 링크가 꺼졌다면 벽면 번호와 랙의 패치 번호를 따라 전체 경로를 점검합니다.',
@@ -95,9 +95,9 @@ const officeLabs = [
       practiceStep('read-pool', 'R1에서 <code>show ip dhcp pool</code>과 <code>show ip dhcp binding</code>을 실행하고 PC B에서 <code>ipconfig /all</code>을 읽으세요.',
         ctx => officeCli(ctx, 'r1', 'show ip dhcp pool') && officeCli(ctx, 'r1', 'show ip dhcp binding') &&
           ctx.ipOf('pcB').apipa && practiceEvent(ctx, 'ipconfig', { deviceId: 'pcB', option: 'all' }),
-        ['R1 콘솔과 PC B 명령 프롬프트를 열어 보세요.', '풀 마스크 /30, 빌린 주소 .2, PC B의 169.254 주소를 비교하세요.'],
+        ['<code>R1</code>의 콘솔과 <code>PC B</code>의 명령 프롬프트에서 확인하세요.', '풀 마스크 /30, 빌린 주소 .2, PC B의 169.254 주소를 비교하세요.'],
         '/30에서는 .1이 게이트웨이, .2가 PC A여서 PC B에 줄 주소가 없습니다.',
-        '169.254 주소는 자동 구성 주소입니다. 케이블이 연결되어 있어도 DHCP 주소를 받지 못할 수 있습니다.'),
+        '<code>169.254</code>로 시작하는 주소는 DHCP 임대에 실패한 PC가 자동으로 붙인 주소입니다.'),
       practiceStep('grow-pool', 'R1의 OFFICE 풀을 라우터 LAN과 같은 <code>192.168.10.0/29</code>로 맞추고 두 PC에서 <code>ipconfig /renew</code>를 실행하세요. PC B에서 게이트웨이에 Ping을 보내세요.',
         ctx => ['pcA', 'pcB'].every(id => ctx.ipOf(id).mode === 'dhcp' && !ctx.ipOf(id).apipa &&
           ctx.ipOf(id).mask === '255.255.255.248' && ctx.ipOf(id).gateway === '192.168.10.1') && practicePing(ctx, 'pcB', '192.168.10.1', true),
@@ -135,7 +135,7 @@ const officeLabs = [
         ctx => ctx.configOfRouterPort('r1', 'Gi0/1').address === '192.168.20.1' && ctx.configOfRouterPort('r1', 'Gi0/1').mask === OFFICE_MASK &&
           practicePing(ctx, 'pcA', '192.168.20.20', true) && practicePing(ctx, 'pcB', '192.168.10.10', true),
         ['R1의 Gi0/1 인터페이스 설정 모드를 사용합니다.', 'enable → configure terminal → interface Gi0/1 → ip address 192.168.20.1 255.255.255.0 순으로 입력합니다.'],
-        'VLAN 20 게이트웨이 복구 뒤 두 방향 Ping을 확인합니다.', '각 VLAN에서 자기 서브넷의 라우터 포트를 거쳐 반대편으로 갈 수 있습니다.'),
+        'VLAN 20 게이트웨이 복구 뒤 두 방향 Ping을 확인합니다.', 'VLAN 사이의 패킷은 각 서브넷의 라우터 포트를 거칩니다.'),
     ],
     summary: '이 사무실은 VLAN마다 라우터 물리 포트와 스위치 액세스 포트를 하나씩 사용합니다.',
   },
@@ -169,7 +169,7 @@ const officeLabs = [
         ctx => !ctx.linkUp('r1', 'Gi0/1') && ctx.routeFor('r1', '192.168.20.20')?.distance === 20 &&
           ctx.routeFor('r1', '192.168.20.20')?.portName === 'Gi0/2' && officeCli(ctx, 'r1', 'show ip route') &&
           practicePing(ctx, 'pcA', '192.168.20.20', true) && officeTracePort(ctx, 'r1', 'Gi0/2'),
-        ['R1 콘솔과 장비 목록의 랜선 3을 보세요.', '전역 설정에서 ip route 192.168.20.0 255.255.255.0 10.0.2.2 20을 넣고, 주 회선을 뽑은 뒤 show ip route 192.168.20.20을 다시 실행하세요.'],
+        ['R1 콘솔과 장비 목록의 랜선 3을 보세요.', '<code>R1</code>에서 <code>show ip route 192.168.20.20</code>을 실행해 다음 홉과 경로 우선순위를 비교하세요.'],
         'R1 경로가 거리 20의 Gi0/2로 바뀌고 Ping이 성공합니다.', '주 회선의 직접 연결이 사라지면 그 다음 홉을 사용하는 정적 경로 대신 예비 경로가 선택됩니다.'),
     ],
     summary: '이 실습은 물리 링크 단절에 따른 전환을 다룹니다. 링크가 살아 있는 원격 장애는 별도 감시가 필요합니다.',
@@ -216,13 +216,13 @@ const officeLabs = [
           practiceEvent(ctx, 'linux', { deviceId: 'web', command: 'ss', webAddress: '127.0.0.1' }) &&
           practiceEvent(ctx, 'linux', { deviceId: 'pc1', command: 'curl', target: '192.168.0.80', result: 'refused' }),
         ['장비 목록에서 서버와 직원 PC 1의 리눅스 터미널을 엽니다.', '서버의 HTTP 200과 PC의 Connection refused를 비교하고 ss의 Local Address:Port를 읽으세요.'],
-        'nginx는 동작하지만 127.0.0.1:80에서만 수신합니다.', '루프백 주소는 서버 자신만 접속할 수 있습니다.'),
+        'nginx는 동작하지만 127.0.0.1:80에서만 수신합니다.', '<code>127.0.0.1</code>은 서버 내부에서만 접근하는 루프백 주소입니다.'),
       practiceStep('bind-lan', '서버에서 수신 주소를 <code>192.168.0.80</code>으로 설정하고 <code>ss -ltn</code>과 직원 PC의 <code>curl -I</code>로 재확인하세요.',
         ctx => ctx.listenAddress('web') === '192.168.0.80' && practiceEvent(ctx, 'linux', { deviceId: 'web', command: 'ss', webAddress: '192.168.0.80' }) &&
           practiceEvent(ctx, 'linux', { deviceId: 'pc1', command: 'curl', target: '192.168.0.80', result: 'ok' }),
         ['웹 서버의 리눅스 터미널에서 수신 설정을 변경합니다.', '이 앱의 실습용 명령 sudo web-bind 192.168.0.80을 실행하세요.'],
         '서버의 ss에서 192.168.0.80:80을 보고 직원 PC 1에서 HTTP 200을 확인합니다.',
-        '수신 주소를 사내 IP로 바꾸면 직원 PC의 접속을 받을 수 있습니다.'),
+        '서비스가 사내 IP에서 수신해 직원 PC에 응답합니다.'),
     ],
     summary: '서비스가 실행 중이어도 실제로 어느 주소에서 수신하는지 확인해야 합니다.',
   },

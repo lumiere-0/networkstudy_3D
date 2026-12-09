@@ -77,7 +77,7 @@ function createDiagramView({ onOpenLab, onOpenFreeLab }) {
       const finished = engine.advanceChecklist(view.scenario, view.session);
       if (finished.length) {
         const allDone = view.session.itemIndex === view.scenario.checklist.length;
-        showToast(allDone ? `${view.scenario.title} 체크리스트를 모두 마쳤습니다!` : `체크리스트 ${view.session.itemIndex}번까지 완료했습니다.`, 'ok');
+        showToast(allDone ? `${view.scenario.title} 체크리스트 통과.` : `체크리스트 ${view.session.itemIndex}번까지 완료했습니다.`, 'ok');
       }
     }
     renderCompanySelect();
@@ -133,20 +133,20 @@ function createDiagramView({ onOpenLab, onOpenFreeLab }) {
   /* ---------- SVG 그리기 ---------- */
 
   const ICONS = {
-    pc: '<rect x="-24" y="-24" width="48" height="32" rx="3" class="icon-body"/><rect x="-20" y="-20" width="40" height="24" class="icon-screen"/><path d="M-6 8h12v7h-12z M-16 17h32" class="icon-line"/>',
-    laptop: '<rect x="-20" y="-22" width="40" height="27" rx="3" class="icon-body"/><rect x="-16" y="-18" width="32" height="19" class="icon-screen"/><path d="M-28 7h56l-5 9h-46z" class="icon-body"/>',
-    printer: '<rect x="-14" y="-26" width="28" height="14" class="icon-paper"/><rect x="-27" y="-13" width="54" height="25" rx="4" class="icon-body"/><rect x="-14" y="5" width="28" height="15" class="icon-paper"/><circle cx="18" cy="-5" r="2.5" class="icon-dot"/>',
-    switch: '<rect x="-36" y="-12" width="72" height="24" rx="3" class="icon-body"/>' + [-26, -16, -6, 4, 14, 24].map(x => `<rect x="${x}" y="-4" width="6" height="6" class="icon-port"/>`).join(''),
+    pc: '<rect x="-24" y="-24" width="48" height="32" rx="2" class="icon-body"/><rect x="-20" y="-20" width="40" height="24" class="icon-screen"/><path d="M-6 8h12v7h-12z M-16 17h32" class="icon-line"/>',
+    laptop: '<rect x="-20" y="-22" width="40" height="27" rx="2" class="icon-body"/><rect x="-16" y="-18" width="32" height="19" class="icon-screen"/><path d="M-28 7h56l-5 9h-46z" class="icon-body"/>',
+    printer: '<rect x="-14" y="-26" width="28" height="14" class="icon-paper"/><rect x="-27" y="-13" width="54" height="25" rx="2" class="icon-body"/><rect x="-14" y="5" width="28" height="15" class="icon-paper"/><circle cx="18" cy="-5" r="2.5" class="icon-dot"/>',
+    switch: '<rect x="-36" y="-12" width="72" height="24" rx="2" class="icon-body"/>' + [-26, -16, -6, 4, 14, 24].map(x => `<rect x="${x}" y="-4" width="6" height="6" class="icon-port"/>`).join(''),
     ap: '<path d="M-11 -7a16 16 0 0 1 22 0 M-19 -15a27 27 0 0 1 38 0" class="icon-wave"/><ellipse cx="0" cy="10" rx="26" ry="9" class="icon-body"/><circle cx="0" cy="9" r="3" class="icon-dot"/>',
-    router: '<path d="M-18 -2v-20 M18 -2v-20" class="icon-line"/><rect x="-32" y="-4" width="64" height="22" rx="5" class="icon-body"/>' + [-20, -10, 0].map(x => `<circle cx="${x}" cy="7" r="2.5" class="icon-dot"/>`).join(''),
+    router: '<path d="M-18 -2v-20 M18 -2v-20" class="icon-line"/><rect x="-32" y="-4" width="64" height="22" rx="2" class="icon-body"/>' + [-20, -10, 0].map(x => `<circle cx="${x}" cy="7" r="2.5" class="icon-dot"/>`).join(''),
     cloud: '<path d="M-30 18h58a15 15 0 0 0 0-30a21 21 0 0 0-40-6a15 15 0 0 0-18 36z" class="icon-body"/>',
-    server: '<rect x="-17" y="-27" width="34" height="54" rx="3" class="icon-body"/><path d="M-11 -15h22 M-11 -5h22 M-11 5h22" class="icon-line"/><circle cx="8" cy="17" r="2.5" class="icon-dot"/>',
-    phone: '<rect x="-14" y="-27" width="28" height="52" rx="6" class="icon-body"/><rect x="-10" y="-20" width="20" height="34" class="icon-screen"/><circle cx="0" cy="19" r="2.5" class="icon-dot"/>',
-    l3switch: '<rect x="-36" y="-8" width="72" height="24" rx="3" class="icon-body"/>' + [-26, -16, -6, 4, 14, 24].map(x => `<rect x="${x}" y="0" width="6" height="6" class="icon-port"/>`).join('') + '<path d="M-20 -18h40 M12 -24l8 6l-8 6 M-12 -24l-8 6l8 6" class="icon-line"/>',
-    firewall: '<rect x="-30" y="-24" width="60" height="46" rx="3" class="icon-fire"/><path d="M-30 -9h60 M-30 6h60 M-12 -24v15 M12 -24v15 M0 -9v15 M-18 6v16 M18 6v16" class="icon-brick"/>',
-    vpn: '<path d="M-18 -2v-18" class="icon-line"/><rect x="-32" y="-4" width="64" height="22" rx="5" class="icon-body"/><circle cx="-20" cy="7" r="2.5" class="icon-dot"/><circle cx="-10" cy="7" r="2.5" class="icon-dot"/><path d="M8 -20v-6a8 8 0 0 1 16 0v6" class="icon-line"/><rect x="3" y="-21" width="26" height="19" rx="3" class="icon-lock"/>',
+    server: '<rect x="-17" y="-27" width="34" height="54" rx="2" class="icon-body"/><path d="M-11 -15h22 M-11 -5h22 M-11 5h22" class="icon-line"/><circle cx="8" cy="17" r="2.5" class="icon-dot"/>',
+    phone: '<rect x="-14" y="-27" width="28" height="52" rx="2" class="icon-body"/><rect x="-10" y="-20" width="20" height="34" class="icon-screen"/><circle cx="0" cy="19" r="2.5" class="icon-dot"/>',
+    l3switch: '<rect x="-36" y="-8" width="72" height="24" rx="2" class="icon-body"/>' + [-26, -16, -6, 4, 14, 24].map(x => `<rect x="${x}" y="0" width="6" height="6" class="icon-port"/>`).join('') + '<path d="M-20 -18h40 M12 -24l8 6l-8 6 M-12 -24l-8 6l8 6" class="icon-line"/>',
+    firewall: '<rect x="-30" y="-24" width="60" height="46" rx="2" class="icon-fire"/><path d="M-30 -9h60 M-30 6h60 M-12 -24v15 M12 -24v15 M0 -9v15 M-18 6v16 M18 6v16" class="icon-brick"/>',
+    vpn: '<path d="M-18 -2v-18" class="icon-line"/><rect x="-32" y="-4" width="64" height="22" rx="2" class="icon-body"/><circle cx="-20" cy="7" r="2.5" class="icon-dot"/><circle cx="-10" cy="7" r="2.5" class="icon-dot"/><path d="M8 -20v-6a8 8 0 0 1 16 0v6" class="icon-line"/><rect x="3" y="-21" width="26" height="19" rx="2" class="icon-lock"/>',
     db: '<path d="M-22 -18v36a22 8 0 0 0 44 0v-36" class="icon-body"/><ellipse cx="0" cy="-18" rx="22" ry="8" class="icon-body"/><path d="M-22 0a22 8 0 0 0 44 0" class="icon-line"/>',
-    lb: '<rect x="-30" y="-18" width="60" height="36" rx="7" class="icon-body"/><path d="M-20 0h12 M-8 0l18 -10 M-8 0h18 M-8 0l18 10" class="icon-line"/><circle cx="14" cy="-10" r="3" class="icon-dot"/><circle cx="14" cy="0" r="3" class="icon-dot"/><circle cx="14" cy="10" r="3" class="icon-dot"/>',
+    lb: '<rect x="-30" y="-18" width="60" height="36" rx="2" class="icon-body"/><path d="M-20 0h12 M-8 0l18 -10 M-8 0h18 M-8 0l18 10" class="icon-line"/><circle cx="14" cy="-10" r="3" class="icon-dot"/><circle cx="14" cy="0" r="3" class="icon-dot"/><circle cx="14" cy="10" r="3" class="icon-dot"/>',
     gateway: '<path d="M-28 22v-24a28 24 0 0 1 56 0v24z" class="icon-body"/><path d="M-11 22v-14a11 11 0 0 1 22 0v14" class="icon-line"/>',
   };
 
@@ -177,7 +177,7 @@ function createDiagramView({ onOpenLab, onOpenFreeLab }) {
     const scenario = view.scenario;
     if (!scenario.ready) {
       elements.svg.innerHTML = `<text x="600" y="340" class="placeholder" text-anchor="middle">${escapeHtml(scenario.title)} 구성도는 다음 작업에서 추가합니다.</text>
-        <text x="600" y="380" class="placeholder small" text-anchor="middle">지금은 "소규모 사무실"을 골라 학습할 수 있습니다.</text>`;
+        <text x="600" y="380" class="placeholder small" text-anchor="middle">회사 목록에서 소규모 사무실을 선택하세요.</text>`;
       return;
     }
     const focusKey = document.activeElement?.closest?.('#diagram-svg [data-key]')?.dataset.key;
@@ -190,7 +190,7 @@ function createDiagramView({ onOpenLab, onOpenFreeLab }) {
       <marker id="arrow-response" viewBox="0 0 10 10" refX="6" refY="5" markerWidth="5" markerHeight="5" orient="auto"><path d="M0 0L10 5L0 10z" class="arrow-response"/></marker>
     </defs>`];
     for (const zone of scenario.zones) {
-      parts.push(`<rect class="zone ${zone.tone}" x="${zone.x}" y="${zone.y}" width="${zone.width}" height="${zone.height}" rx="18"/>
+      parts.push(`<rect class="zone ${zone.tone}" x="${zone.x}" y="${zone.y}" width="${zone.width}" height="${zone.height}" rx="0"/>
         <text class="zone-label" x="${zone.x + 20}" y="${zone.y + 34}">${escapeHtml(zone.label)}</text>`);
     }
     for (const link of scenario.links) {
@@ -235,7 +235,7 @@ function createDiagramView({ onOpenLab, onOpenFreeLab }) {
       if (view.selected?.kind === 'device' && view.selected.id === device.id) classes.push('selected');
       const addressLines = device.address ? device.address.split(' / ') : [];
       parts.push(`<g class="${classes.join(' ')}" data-device="${device.id}" data-key="device:${device.id}" transform="translate(${device.x} ${device.y})" tabindex="0" role="button" aria-label="${escapeHtml(`${device.name}, ${TYPE_LABELS[device.type]}${state.offDevices.has(device.id) ? ', 꺼짐' : ''}`)}">
-        <rect class="node-box" x="-62" y="-42" width="124" height="80" rx="14"/>
+        <rect class="node-box" x="-62" y="-42" width="124" height="80" rx="2"/>
         <g class="icon">${ICONS[device.type]}</g>
         ${state.offDevices.has(device.id) ? '<text class="off-badge" x="0" y="-48" text-anchor="middle">꺼짐</text>' : ''}
         <text class="node-name" x="0" y="62" text-anchor="middle">${escapeHtml(device.name)}</text>
@@ -344,8 +344,8 @@ function createDiagramView({ onOpenLab, onOpenFreeLab }) {
       ${step.cause ? `<p class="hint-text"><b>${step.phase === 'blocked' ? '왜 막아 두었나요' : '원인과 확인할 것'}</b>${escapeHtml(step.cause)}</p>` : ''}
       ${isLast ? `<p class="result ${trace.ok ? 'ok' : 'bad'}">${resultText}</p>` : ''}
       <div class="button-row">
-        <button type="button" class="small" data-diagram-action="step-prev" ${view.stepIndex === 0 ? 'disabled' : ''}>◀ 이전</button>
-        <button type="button" class="small primary" data-diagram-action="step-next" ${isLast ? 'disabled' : ''}>다음 ▶</button>
+        <button type="button" class="small" data-diagram-action="step-prev" ${view.stepIndex === 0 ? 'disabled' : ''}>이전</button>
+        <button type="button" class="small primary" data-diagram-action="step-next" ${isLast ? 'disabled' : ''}>다음</button>
         <button type="button" class="small" data-diagram-action="step-restart">처음부터</button>
         <button type="button" class="small" data-diagram-action="close-trace">경로 닫기</button>
       </div>`;
@@ -371,7 +371,7 @@ function createDiagramView({ onOpenLab, onOpenFreeLab }) {
     ];
     return changes.length
       ? `<p class="state-line bad">지금 만든 장애: ${changes.map(escapeHtml).join(', ')} <button type="button" class="small" data-diagram-action="restore-all">모두 정상으로</button></p>`
-      : '<p class="state-line">모든 장비와 연결이 정상입니다. 장비나 선을 클릭해 장애를 만들 수 있습니다.</p>';
+      : '<p class="state-line">장비와 링크가 정상입니다.</p>';
   }
 
   function renderOverview() {
@@ -395,7 +395,7 @@ function createDiagramView({ onOpenLab, onOpenFreeLab }) {
       <div class="button-row">${scenario.devices.map(device => `<button type="button" class="small" data-diagram-action="select-device" data-id="${device.id}">${escapeHtml(device.name)}</button>`).join('')}</div>
       <h3>조작 방법</h3>
       <ul class="plain-list">
-        <li>장비나 연결선을 클릭하면 설명이 나오고, 끄거나 끊어서 장애를 만들 수 있습니다.</li>
+        <li>지도에서 장비나 연결선을 선택하면 상태와 조작 메뉴가 표시됩니다.</li>
         <li>오른쪽 위 +, − 버튼이나 마우스 휠로 확대하고, 빈 곳을 끌어서 옮깁니다.</li>
         <li>키보드: 방향키로 이동, + 와 − 로 확대 축소, 0 으로 맞춤.</li>
       </ul>
@@ -480,7 +480,7 @@ function createDiagramView({ onOpenLab, onOpenFreeLab }) {
     body.innerHTML = `<h2>체크리스트 <span class="muted">${session.itemIndex} / ${total}</span></h2>
       <p class="goal">예상을 먼저 하고, 경로로 확인한 뒤, 장애를 만들어 진단합니다. 각 항목은 실제 구성도 상태와 경로 결과로 판정합니다.</p>
       ${sections}
-      ${finished ? `<div class="summary"><b>${escapeHtml(scenario.title)} 완료!</b><p>${escapeHtml(scenario.finishText)}</p>
+      ${finished ? `<div class="summary"><b>${escapeHtml(scenario.title)} 통과</b><p>${escapeHtml(scenario.finishText)}</p>
         <button type="button" class="small" data-diagram-action="reset">처음부터 다시</button></div>` : ''}`;
   }
 
@@ -538,7 +538,7 @@ function createDiagramView({ onOpenLab, onOpenFreeLab }) {
     }
     else if (action === 'pick-submit') {
       const correct = engine.answerPick(view.scenario, session, item, [...(view.pickSelections[item] ?? [])]);
-      if (correct) showToast('정답입니다!', 'ok');
+      if (correct) showToast('통과.', 'ok');
       commit();
     }
     else if (action === 'pick-reveal') {

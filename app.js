@@ -14,7 +14,8 @@
 
   const DESK_TOP_HEIGHT = 0.75;
   const GEAR_STACK_HEIGHT = 0.1;
-  const SCENE_FONT = 'Pretendard, "Malgun Gothic", sans-serif';
+  const SCENE_FONT = 'system-ui, "Segoe UI", "Malgun Gothic", sans-serif';
+  const SCENE_MONO = 'ui-monospace, Consolas, "D2Coding", monospace';
   const STORAGE_KEY = 'netlab3d.progress.v1';
   const SESSION_KEY = 'netlab3d.session.v1';
   const THEME_KEY = 'netlab3d.theme';
@@ -26,16 +27,6 @@
   const isGearKind = kind => kind === 'switch' || kind === 'router';
 
   /* ---------- 1. 3D 무대 ---------- */
-
-  function drawRoundedRect(context, x, y, width, height, radius) {
-    context.beginPath();
-    context.moveTo(x + radius, y);
-    context.arcTo(x + width, y, x + width, y + height, radius);
-    context.arcTo(x + width, y + height, x, y + height, radius);
-    context.arcTo(x, y + height, x, y, radius);
-    context.arcTo(x, y, x + width, y, radius);
-    context.closePath();
-  }
 
   // 스위치와 라우터 모양 차이는 이 표로만 정함
   const GEAR_MODELS = {
@@ -59,7 +50,7 @@
     container.appendChild(renderer.domElement);
 
     const scene = new THREE.Scene();
-    scene.background = new THREE.Color('#9da9af');
+    scene.background = new THREE.Color('#9e9e9e');
     const camera = new THREE.PerspectiveCamera(42, 1, 0.03, 40);
     const homeView = { position: new THREE.Vector3(0.12, 1.53, 2.7), target: new THREE.Vector3(0, 0.95, 0.02) };
     camera.position.copy(homeView.position);
@@ -72,8 +63,9 @@
     controls.maxPolarAngle = Math.PI * 0.49;
     controls.screenSpacePanning = true;
 
-    scene.add(new THREE.HemisphereLight('#eef5ff', '#6d7277', 1.1));
-    const sunLight = new THREE.DirectionalLight('#fff5e8', 0.56);
+    // 조명은 무채색 환경광 하나와 방향광 하나만 둠
+    scene.add(new THREE.HemisphereLight('#ffffff', '#707070', 1.1));
+    const sunLight = new THREE.DirectionalLight('#ffffff', 0.56);
     sunLight.position.set(1.6, 3.4, 2.4);
     sunLight.castShadow = true;
     sunLight.shadow.mapSize.set(2048, 2048);
@@ -132,13 +124,13 @@
       const { context, texture } = createCanvasTexture(512, 128);
       context.font = `700 54px ${SCENE_FONT}`;
       const boxWidth = Math.min(500, context.measureText(text).width + 64);
-      context.fillStyle = 'rgba(22, 32, 30, 0.84)';
-      drawRoundedRect(context, (512 - boxWidth) / 2, 22, boxWidth, 84, 24);
-      context.fill();
+      // 이름표는 불투명한 사각 라벨로 그림
+      context.fillStyle = '#2b2b2b';
+      context.fillRect((512 - boxWidth) / 2, 22, boxWidth, 84);
       context.fillStyle = '#ffffff';
       context.textAlign = 'center';
       context.textBaseline = 'middle';
-      context.fillText(text, 256, 66);
+      context.fillText(text, 256, 66, 436);
       const sprite = new THREE.Sprite(new THREE.SpriteMaterial({ map: texture, depthTest: false, transparent: true }));
       sprite.scale.set(0.34 * scale, 0.085 * scale, 1);
       sprite.renderOrder = 10;
@@ -152,27 +144,31 @@
       const boardContext = board.context;
       boardContext.fillStyle = '#fbfbf8';
       boardContext.fillRect(0, 0, 1024, 420);
-      boardContext.fillStyle = '#1f4e8c';
+      boardContext.fillStyle = '#202020';
       boardContext.font = `700 50px ${SCENE_FONT}`;
       boardContext.fillText(boardContent.title, 48, 90, 928);
-      boardContext.strokeStyle = '#1f4e8c';
+      boardContext.strokeStyle = '#777777';
       boardContext.lineWidth = 4;
       boardContext.beginPath();
       boardContext.moveTo(48, 118);
       boardContext.lineTo(976, 118);
       boardContext.stroke();
-      boardContext.fillStyle = '#c0392b';
+      boardContext.fillStyle = '#444444';
       boardContext.font = `500 38px ${SCENE_FONT}`;
       boardContent.lines.forEach((line, index) => boardContext.fillText(line, 60, 196 + index * 66, 900));
       board.texture.needsUpdate = true;
     }
 
     function buildRoom() {
-      const floor = new THREE.Mesh(new THREE.PlaneGeometry(16, 16), new THREE.MeshStandardMaterial({ color: '#8a969e', roughness: 0.95 }));
+      const floor = new THREE.Mesh(new THREE.PlaneGeometry(16, 16), new THREE.MeshStandardMaterial({ color: '#8c8c8c', roughness: 0.95 }));
       floor.rotation.x = -Math.PI / 2;
       floor.receiveShadow = true;
       scene.add(floor);
-      const wallMaterial = new THREE.MeshStandardMaterial({ color: '#d0d9dc', roughness: 1 });
+      // 바닥 그리드는 0.5 단위 눈금이며 그림자가 비치도록 바닥 바로 위에 얹음
+      const floorGrid = new THREE.GridHelper(16, 32, '#6e6e6e', '#7c7c7c');
+      floorGrid.position.y = 0.002;
+      scene.add(floorGrid);
+      const wallMaterial = new THREE.MeshStandardMaterial({ color: '#cbcbcb', roughness: 1 });
       const wall = new THREE.Mesh(new THREE.PlaneGeometry(16, 6), wallMaterial);
       wall.position.set(0, 3, -1.75);
       scene.add(wall);
@@ -187,21 +183,21 @@
       backWall.rotation.y = Math.PI;
       backWall.position.set(0, 3, 7.6);
       scene.add(backWall);
-      const baseboard = createBox(15, 0.1, 0.035, '#737f87', { castShadow: false });
+      const baseboard = createBox(15, 0.1, 0.035, '#737373', { castShadow: false });
       baseboard.position.set(0, 0.05, -1.72);
       scene.add(baseboard);
       // 사무실 창과 벽면 화이트보드
-      const windowFrame = createBox(1.7, 1.28, 0.045, '#74838c');
-      const daylight = createBox(1.61, 1.18, 0.012, '#adc6d0', { castShadow: false });
+      const windowFrame = createBox(1.7, 1.28, 0.045, '#787878');
+      const daylight = createBox(1.61, 1.18, 0.012, '#b9bcbd', { castShadow: false });
       windowFrame.position.set(-2.4, 1.79, -1.71);
       daylight.position.set(-2.4, 1.79, -1.68);
       scene.add(windowFrame, daylight);
       for (const x of [-2.67, -2.13]) {
-        const mullion = createBox(0.025, 1.18, 0.026, '#74838c', { castShadow: false });
+        const mullion = createBox(0.025, 1.18, 0.026, '#787878', { castShadow: false });
         mullion.position.set(x, 1.79, -1.66);
         scene.add(mullion);
       }
-      const boardFrame = createBox(1.84, 0.72, 0.03, '#849199', { castShadow: false });
+      const boardFrame = createBox(1.84, 0.72, 0.03, '#8a8a8a', { castShadow: false });
       boardFrame.position.set(0.86, 1.68, -1.73);
       scene.add(boardFrame);
       const boardSurface = new THREE.Mesh(new THREE.PlaneGeometry(1.76, 0.64), new THREE.MeshStandardMaterial({ map: board.texture, roughness: 0.4 }));
@@ -210,15 +206,15 @@
     }
 
     function buildDesk(width) {
-      const deskTop = createBox(width, 0.04, 1.4, '#bba78d', { roughness: 0.88 });
+      const deskTop = createBox(width, 0.04, 1.4, '#b3b1ad', { roughness: 0.88 });
       deskTop.position.set(0, DESK_TOP_HEIGHT - 0.02, 0);
       deviceLayer.add(deskTop);
-      const modestyPanel = createBox(width - 0.25, 0.32, 0.035, '#707d84', { roughness: 0.85 });
+      const modestyPanel = createBox(width - 0.25, 0.32, 0.035, '#6f6f6f', { roughness: 0.85 });
       modestyPanel.position.set(0, 0.52, -0.59);
       deviceLayer.add(modestyPanel);
       for (const legX of [-(width / 2 - 0.07), width / 2 - 0.07]) {
         for (const legZ of [-0.64, 0.64]) {
-          const leg = createBox(0.05, DESK_TOP_HEIGHT - 0.04, 0.05, '#4a4f53', { metalness: 0.4 });
+          const leg = createBox(0.05, DESK_TOP_HEIGHT - 0.04, 0.05, '#4a4a4a', { metalness: 0.4 });
           leg.position.set(legX, (DESK_TOP_HEIGHT - 0.04) / 2, legZ);
           deviceLayer.add(leg);
         }
@@ -279,7 +275,7 @@
       const tower = makePickable(createBox(0.2, 0.42, 0.42, '#d8dbde', { roughness: 0.5 }), devicePick);
       tower.position.set(towerX, 0.21, 0.02);
       group.add(tower);
-      const powerButton = new THREE.Mesh(new THREE.CylinderGeometry(0.014, 0.014, 0.006, 20), new THREE.MeshStandardMaterial({ color: '#3a8cff', emissive: '#1b4fa0' }));
+      const powerButton = new THREE.Mesh(new THREE.CylinderGeometry(0.014, 0.014, 0.006, 20), new THREE.MeshStandardMaterial({ color: '#767676' }));
       powerButton.rotation.x = Math.PI / 2;
       powerButton.position.set(towerX, 0.36, 0.232);
       const driveBay = createBox(0.15, 0.03, 0.004, '#b9bec2', { castShadow: false });
@@ -289,7 +285,7 @@
         addPort(group, device, device.ports[0], new THREE.Vector3(towerX - 0.02, 0.11, 0.233), new THREE.Vector3(0.042, 0, 0));
         const portLabel = createCanvasTexture(256, 64);
         portLabel.context.fillStyle = '#343f46';
-        portLabel.context.font = '700 39px monospace';
+        portLabel.context.font = `700 39px ${SCENE_MONO}`;
         portLabel.context.textAlign = 'center';
         portLabel.context.fillText(device.ports[0].name, 128, 47);
         const plate = new THREE.Mesh(new THREE.PlaneGeometry(0.098, 0.025), new THREE.MeshBasicMaterial({ map: portLabel.texture, transparent: true }));
@@ -373,7 +369,7 @@
       faceContext.fillText(device.hostName, 34, 44);
       faceContext.font = `400 18px ${SCENE_FONT}`;
       faceContext.fillText(device.patchPairs ? 'PASSIVE PATCH PANEL' : model.subtitle, 34, 74);
-      faceContext.font = '700 20px "JetBrains Mono", monospace';
+      faceContext.font = `700 20px ${SCENE_MONO}`;
       faceContext.textAlign = 'center';
       wiredPorts.forEach((port, index) => {
         const canvasX = ((model.portStartX + index * model.portStepX + model.width / 2) / model.width) * canvasWidth;
@@ -523,7 +519,7 @@
 
     function paintPcScreen(device, linkUp) {
       const { context, texture } = screenPainters.get(device.id);
-      context.fillStyle = '#263b46';
+      context.fillStyle = '#2c2c2c';
       context.fillRect(0, 0, 512, 320);
       context.fillStyle = '#ffffff';
       context.font = `700 38px ${SCENE_FONT}`;
@@ -532,7 +528,7 @@
         context.font = `600 20px ${SCENE_FONT}`;
         context.fillText('DHCP 자동', 360, 56);
       }
-      context.font = `400 23px ${SCENE_FONT}`;
+      context.font = `400 23px ${SCENE_MONO}`;
       context.fillText(`IP 주소     ${device.ip.address || '없음'}`, 32, 108);
       context.fillText(`마스크       ${device.ip.mask || '없음'}`, 32, 142);
       context.fillText(`게이트웨이  ${device.ip.gateway || '없음'}`, 32, 176);
@@ -553,12 +549,12 @@
 
     function paintServerScreen(device, linkUp) {
       const { context, texture } = screenPainters.get(device.id);
-      context.fillStyle = '#0d2a22';
+      context.fillStyle = '#202020';
       context.fillRect(0, 0, 320, 200);
-      context.fillStyle = '#7dffb8';
-      context.font = '700 32px "JetBrains Mono", monospace';
+      context.fillStyle = '#e0e0e0';
+      context.font = `700 32px ${SCENE_MONO}`;
       context.fillText(device.hostName, 18, 44);
-      context.font = '500 24px "JetBrains Mono", monospace';
+      context.font = `500 24px ${SCENE_MONO}`;
       context.fillText(device.ip.address || 'NO IP', 18, 88);
       context.font = `500 22px ${SCENE_FONT}`;
       context.fillText(device.screenText ?? '웹, DNS 서비스', 18, 128);
@@ -758,7 +754,6 @@
     function animate() {
       requestAnimationFrame(animate);
       const frameSeconds = Math.min(clock.getDelta(), 0.1);
-      const elapsedSeconds = clock.elapsedTime;
       if (focusGoal) {
         // 프레임 속도와 상관없이 약 0.6초 안에 목표에 도달하도록 시간 기준으로 보간함
         const blend = 1 - Math.exp(-frameSeconds * 7);
@@ -774,11 +769,12 @@
         if (mesh.userData.visualMesh || (pick.kind !== 'port' && pick.kind !== 'connector')) continue;
         const isSelected = pick.kind === 'connector' && selectedEnd && selectedEnd.cableId === pick.cableId && selectedEnd.endIndex === pick.endIndex;
         if (isSelected) {
-          mesh.material.emissive.set('#ffae00');
-          mesh.material.emissiveIntensity = prefersReducedMotion ? 0.8 : 0.45 + 0.4 * Math.sin(elapsedSeconds * 6);
+          // 선택은 깜빡이는 발광 대신 강조색 고정 표시, hover 는 살짝 밝게만 함
+          mesh.material.emissive.set('#1d5fa8');
+          mesh.material.emissiveIntensity = 0.8;
         } else if (mesh === hoveredVisualMesh) {
-          mesh.material.emissive.set('#19a3ab');
-          mesh.material.emissiveIntensity = 0.7;
+          mesh.material.emissive.set('#ffffff');
+          mesh.material.emissiveIntensity = 0.25;
         } else {
           mesh.material.emissive.set('#000000');
         }
@@ -1003,7 +999,7 @@
 
   function resetLab() {
     startLab(baseLab.id, uiState.labMode);
-    showToast('실습을 처음 상태로 되돌렸습니다.');
+    showToast('실습을 초기화했습니다.');
   }
 
   function commit() {
@@ -1011,10 +1007,10 @@
     // 구성도 탭을 보고 있는 동안 새 통신이 생기면 "봤다"는 기록도 함께 남김
     if (uiState.activeTab === 'diagram' && (world.lastTrace?.sequence ?? 0) !== uiState.viewedTraceAt) recordDiagramView(false);
     const result = advanceProgress(currentLab, world, progress);
-    if (result.regressed) showToast('완료했던 단계의 조건이 다시 깨졌습니다. 체크리스트를 확인하세요.', 'bad');
+    if (result.regressed) showToast('완료 조건이 충족되지 않습니다. 체크리스트를 확인하세요.', 'bad');
     if (result.finishedNow && !savedProgress.completedLabIds.has(currentLab.id)) {
       savedProgress.completedLabIds.add(currentLab.id);
-      showToast(`${labProgressLabel(currentLab)} 완료!`, 'ok');
+      showToast(`${labProgressLabel(currentLab)} 통과 (${currentLab.steps.length}/${currentLab.steps.length}).`, 'ok');
     }
     stage?.sync(world, uiState.selectedEnd);
     renderLabSelect();
@@ -1242,35 +1238,35 @@
     let html = '';
     if (progress.lastCompletedIndex !== null) {
       const doneStep = steps[progress.lastCompletedIndex];
-      html += `<details class="just-done"${progress.stepIndex >= steps.length ? '' : ' open'}><summary>방금 완료한 단계: 왜 그럴까요?</summary><p>${textOf(doneStep.explanation)}</p></details>`;
+      html += `<details class="just-done"${progress.stepIndex >= steps.length ? '' : ' open'}><summary>완료 근거</summary><p>${textOf(doneStep.explanation)}</p></details>`;
     }
     if (progress.stepIndex >= steps.length) {
       const nextLab = orderedLabs[orderedLabs.indexOf(baseLab) + 1];
       const reviewButton = baseLab.review && !currentLab.isReview
-        ? '<button type="button" class="primary" data-action="set-mode" data-view="review">복습: 같은 개념, 새 장애</button>' : '';
+        ? '<button type="button" class="primary" data-action="set-mode" data-view="review">복습</button>' : '';
       html += `<p class="card-label">${escapeHtml(labProgressLabel(currentLab))} 완료</p>
-        <p class="instruction">${escapeHtml(displayTitle(currentLab))} ${currentLab.isReview ? '복습을' : '실습을'} 마쳤습니다.</p>
+        <p class="instruction">완료 조건 ${steps.length}/${steps.length} 충족.</p>
         <p>${currentLab.summary}</p>${reportHtml()}
-        <div class="hint-row">${reviewButton}${nextLab ? `<button type="button"${reviewButton ? '' : ' class="primary"'} data-action="next-lab">다음 추천 실습 <span class="next-lab-name">${escapeHtml(labHeading(nextLab))}</span></button>` : `<span>${baseLab.free ? '같은 구성에서 계속 바꿔 보며 실험해 보세요.' : '모든 실습을 마쳤습니다.'}</span>`}
-        <button type="button" data-action="go-home">홈으로</button><button type="button" data-action="reset-lab">처음부터 다시</button></div>`;
+        <div class="hint-row">${reviewButton}${nextLab ? `<button type="button"${reviewButton ? '' : ' class="primary"'} data-action="next-lab">다음 <span class="next-lab-name">${escapeHtml(labHeading(nextLab))}</span></button>` : `<span>${baseLab.free ? '현재 구성을 유지합니다.' : '과정의 마지막 실습입니다.'}</span>`}
+        <button type="button" data-action="go-home">홈으로</button><button type="button" data-action="reset-lab">초기화</button></div>`;
     } else {
       const step = steps[progress.stepIndex];
-      const hintLabels = ['힌트 1: 어디를 볼까요?', '힌트 2: 어떻게 확인할까요?', '정답 보기'];
+      const hintLabels = ['힌트 1: 확인 위치', '힌트 2: 확인 방법', '정답 보기'];
       html += `<div class="card-head-row"><p class="card-label">${escapeHtml(labProgressLabel(currentLab))} 지금 할 일 (${progress.stepIndex + 1}/${steps.length})</p>${modeToggleHtml()}</div>
         ${progress.stepIndex === 0 ? situationHtml() : ''}<p class="instruction">${step.instruction}</p>`;
       // 따라 하기는 명령 안내를 바로 보여 주고, 복습은 힌트 2 에서만 보여 줌
       if (step.command && (!currentLab.isReview || progress.hintLevel >= 2)) html += commandGuideHtml(step.command);
       if (step.quiz) {
         const options = quizOptions(step, world, progress.enteredSequence);
-        html += `<p class="quiz-question"><b>${step.quiz.acceptAny ? '예상하기 (정답 확인 없이 기록만 하고, 다음 단계에서 직접 확인합니다)' : '예상 문제'}</b>${textOf(step.quiz.question)}</p>
+        html += `<p class="quiz-question"><b>${step.quiz.acceptAny ? '예상 기록' : '예상 문제'}</b>${textOf(step.quiz.question)}</p>
           <div class="quiz-options">${options.map(option => `<button type="button" data-action="quiz-answer" data-option="${escapeHtml(option)}">${escapeHtml(option)}</button>`).join('')}</div>`;
       }
       const shortcut = step.shortcut;
       if (shortcut) html += `<button type="button" class="small primary" data-action="open-pc" data-device="${escapeHtml(shortcut.deviceId)}" data-view="terminal">${escapeHtml(shortcut.label)}</button>`;
-      else if (currentLab.number === 1 && progress.stepIndex < 2) html += '<button type="button" class="small" data-action="open-device-list">장비 목록에서 연결하기</button>';
+      else if (currentLab.number === 1 && progress.stepIndex < 2) html += '<button type="button" class="small" data-action="open-device-list">장비 목록</button>';
       html += `<div class="hint-row">${progress.hintLevel < 3 ? `<button type="button" class="small" data-action="hint">${hintLabels[progress.hintLevel]}</button>` : ''}</div>`;
-      if (progress.hintLevel >= 1) html += `<p class="hint-text"><b>힌트 1: 어디를 볼까요?</b>${textOf(step.hints[0])}</p>`;
-      if (progress.hintLevel >= 2) html += `<p class="hint-text"><b>힌트 2: 어떻게 확인할까요?</b>${textOf(step.hints[1])}</p>`;
+      if (progress.hintLevel >= 1) html += `<p class="hint-text"><b>힌트 1: 확인 위치</b>${textOf(step.hints[0])}</p>`;
+      if (progress.hintLevel >= 2) html += `<p class="hint-text"><b>힌트 2: 확인 방법</b>${textOf(step.hints[1])}</p>`;
       if (progress.hintLevel >= 3) html += `<p class="hint-text"><b>정답</b>${textOf(step.answer)}</p>`;
     }
     elements.actionCard.innerHTML = html;
@@ -1300,7 +1296,7 @@
     const stepItems = steps
       .map((step, index) => {
         const state = index < progress.stepIndex ? 'done' : index === progress.stepIndex ? 'current' : 'pending';
-        const why = state === 'done' ? `<p class="why"><b>왜 그럴까요?</b> ${textOf(step.explanation)}</p>` : '';
+        const why = state === 'done' ? `<p class="why"><b>판정 근거</b> ${textOf(step.explanation)}</p>` : '';
         return `<li class="${state}"><span class="mark" aria-label="${state === 'done' ? '완료' : state === 'current' ? '진행 중' : '대기'}">${state === 'done' ? '✓' : index + 1}</span>
           <div>${step.instruction}${why}</div></li>`;
       })
@@ -1316,7 +1312,7 @@
       <h3>체크리스트 (${Math.min(progress.stepIndex, steps.length)}/${steps.length})</h3>
       <ol class="steps">${stepItems}</ol>
       ${complete ? `<div class="summary"><strong>정리</strong><p>${currentLab.summary}</p>${reportHtml()}</div>` : ''}
-      <div class="panel-actions"><button type="button" data-action="reset-lab">이 실습 처음부터</button></div>
+      <div class="panel-actions"><button type="button" data-action="reset-lab">초기화</button></div>
       ${ccnaHtml()}`;
   }
 
@@ -1363,7 +1359,7 @@
     }).join('');
 
     elements.devicesTab.innerHTML = `
-      <p class="goal">3D 화면과 똑같은 조작을 여기서도 할 수 있습니다. 랜선 끝을 "집기"한 뒤 포트의 "여기에 꽂기"를 누르세요.</p>
+      <p class="goal">랜선 목록에서 끝을 집고 연결할 포트에서 꽂으세요.</p>
       <h3>랜선</h3>${cableBlocks}<h3>장비</h3>${deviceBlocks}`;
   }
 
@@ -1384,10 +1380,11 @@
     const gear = topology.devices.filter(device => !isHostKind(device.kind)).sort(byX);
     const hosts = topology.devices.filter(device => isHostKind(device.kind)).sort(byX);
     const nodes = {};
-    const spread = (list, y) => list.forEach((device, index) => { nodes[device.id] = [Math.round(((index + 1) / (list.length + 1)) * 640), y]; });
+    const width = Math.max(640, (Math.max(gear.length, hosts.length) + 1) * 128);
+    const spread = (list, y) => list.forEach((device, index) => { nodes[device.id] = [Math.round(((index + 1) / (list.length + 1)) * width), y]; });
     spread(gear, 90);
     spread(hosts, 220);
-    return { width: 640, height: 290, nodes };
+    return { width, height: 290, nodes };
   }
 
   function diagramLinks() {
@@ -1482,6 +1479,7 @@
   }
 
   function renderDiagramTab() {
+    const previousScroll = elements.diagramTab.querySelector('.lab-diagram-scroll')?.scrollLeft ?? 0;
     const layout = diagramLayout(world.topology);
     const nodes = layout.nodes;
     const links = diagramLinks().filter(link => nodes[link.ends[0].deviceId] && nodes[link.ends[1].deviceId]);
@@ -1500,15 +1498,17 @@
       // 포트 이름은 장비 상자에 가리지 않도록 상자 가장자리 바깥, 장비 중심에서 일정 거리에 둠
       const length = Math.hypot(geometry.x2 - geometry.x1, geometry.y2 - geometry.y1) || 1;
       const labelRatio = Math.min(0.42, 64 / length);
+      const horizontal = Math.abs(geometry.y2 - geometry.y1) < 24;
       const labelSvg = link.wireless ? '' : link.ends.map((end, endIndex) => {
         const point = pointAlong(geometry, endIndex === 0 ? labelRatio : 1 - labelRatio);
+        const labelY = point.y + (horizontal ? (endIndex === 0 ? -24 : 34) : -5);
         const blocked = showStp && !link.documented && isStpBlocked(world, end.deviceId, end.portName);
         // 자유 실습실에서는 실제 배선의 포트 이름을 눌러 캡처 지점을 고름
         const pickable = capture && !link.documented;
-        if (pickable && isCapturePort(end)) captureRing = `<circle class="cap-ring" cx="${point.x.toFixed(1)}" cy="${(point.y - 9).toFixed(1)}" r="13"/>`;
+        if (pickable && isCapturePort(end)) captureRing = `<circle class="cap-ring" cx="${point.x.toFixed(1)}" cy="${(labelY - 4).toFixed(1)}" r="13"/>`;
         const captureAttributes = pickable ? ` data-action="capture-point" data-device="${escapeHtml(end.deviceId)}" data-port="${escapeHtml(end.portName)}" role="button" tabindex="0" aria-label="${escapeHtml(`${shortNameOf(end.deviceId)} ${end.portName} 에서 캡처`)}"` : '';
         const labelClass = `port-label${link.documented ? ' doc' : ''}${pickable ? ' cap-pick' : ''}${pickable && isCapturePort(end) ? ' cap-point' : ''}`;
-        return `<text class="${labelClass}"${captureAttributes} x="${point.x.toFixed(1)}" y="${(point.y - 5).toFixed(1)}">${escapeHtml(end.portName)}</text>${blocked ? `<text class="blk" x="${point.x.toFixed(1)}" y="${(point.y + 13).toFixed(1)}">BLK</text>` : ''}`;
+        return `<text class="${labelClass}"${captureAttributes} x="${point.x.toFixed(1)}" y="${labelY.toFixed(1)}">${escapeHtml(end.portName)}</text>${blocked ? `<text class="blk" x="${point.x.toFixed(1)}" y="${(labelY + 18).toFixed(1)}">BLK</text>` : ''}`;
       }).join('');
       const docMark = link.documented ? (() => { const middle = pointAlong(geometry, 0.5); return `<text class="doc-mark" x="${middle.x.toFixed(1)}" y="${(middle.y + 15).toFixed(1)}">문서</text>`; })() : '';
       return `<line class="link ${stateClass}${link.documented ? ' documented' : ''}" x1="${geometry.x1.toFixed(1)}" y1="${geometry.y1.toFixed(1)}" x2="${geometry.x2.toFixed(1)}" y2="${geometry.y2.toFixed(1)}"/>${labelSvg}${docMark}`;
@@ -1533,7 +1533,7 @@
       if (!device) return '';
       const detail = isHostKind(device.kind) ? device.ip.address || 'IP 없음'
         : device.kind === 'ap' ? (device.powered ? `채널 ${device.channel ?? '-'}` : '전원 꺼짐')
-          : device.management?.address ?? (device.kind === 'router' ? '라우터' : '스위치');
+          : device.management?.address ?? (device.patchPairs ? '패시브 패치' : device.kind === 'router' ? '라우터' : '스위치');
       const classes = [`node`, `kind-${device.kind}`];
       if (device.kind === 'ap' && !device.powered) classes.push('off');
       if (reached.has(deviceId)) classes.push(frame.answered && frame.target && interfaceAddresses(deviceId).includes(frame.target) ? 'answered' : 'reached');
@@ -1544,13 +1544,13 @@
       if (isLinux) classes.push('linux');
       const action = isLinux ? 'data-action="open-pc" data-view="terminal"' : 'data-action="inspect"';
       return `<g class="${classes.join(' ')}" ${action} data-device="${deviceId}" tabindex="0" role="button" aria-label="${escapeHtml(device.name)} ${isLinux ? '터미널 열기' : '보기'}">
-        <rect x="${x - 46}" y="${y - 20}" width="92" height="40" rx="${device.kind === 'router' ? 20 : 7}"/>
+        <rect x="${x - 60}" y="${y - 20}" width="120" height="40" rx="2"/>
         <text class="node-name" x="${x}" y="${y - 3}">${escapeHtml(device.hostName ?? device.name)}</text>
         <text class="node-detail" x="${x}" y="${y + 12}">${escapeHtml(detail)}</text></g>`;
     }).join('');
 
     const captureLegend = capture
-      ? `<p class="diagram-legend capture-legend"><span class="key" style="background:#c2185b"></span>캡처 지점: <b>${capture.point ? escapeHtml(`${shortNameOf(capture.point.deviceId)} ${capture.point.portName}`) : '없음'}</b>${capture.running ? ' (캡처 중)' : ''}. 포트 이름을 누르면 캡처 지점이 바뀝니다.${capturePacket ? ` 지금 그림은 캡처 ${capture.id} 의 ${capturePacket.number}번 패킷이 ${escapeHtml(`${shortNameOf(capturePacket.point.deviceId)} ${capturePacket.point.portName}`)} 에서 ${capturePacket.direction === 'out' ? '나간' : '들어온'} 구간입니다.` : ''}</p>`
+      ? `<p class="diagram-legend capture-legend"><span class="key capture"></span>캡처 지점: <b>${capture.point ? escapeHtml(`${shortNameOf(capture.point.deviceId)} ${capture.point.portName}`) : '없음'}</b>${capture.running ? ' (캡처 중)' : ''}. 포트 이름을 누르면 캡처 지점이 바뀝니다.${capturePacket ? ` 지금 그림은 캡처 ${capture.id} 의 ${capturePacket.number}번 패킷이 ${escapeHtml(`${shortNameOf(capturePacket.point.deviceId)} ${capturePacket.point.portName}`)} 에서 ${capturePacket.direction === 'out' ? '나간' : '들어온'} 구간입니다.` : ''}</p>`
       : '';
     const legend = captureLegend + `<p class="diagram-legend"><span class="key up"></span>링크 켜짐 <span class="key down"></span>꺼짐 <span class="key wireless"></span>무선${showStp ? ' <b class="blk-key">BLK</b> STP 가 막은 포트' : ''}${(world.documentation ?? []).length ? ' <span class="key documented"></span>문서에 적힌 연결' : ''}${Object.keys(world.devices).some(id => LinuxLab.isLinux(world, id)) ? ' <span class="key linux"></span>리눅스 장비 (누르면 터미널)' : ''}</p>`;
 
@@ -1558,10 +1558,10 @@
       ? `<div class="trace-box"><h3>마지막 통신 <code>${escapeHtml(world.lastTrace.command)}</code> ${'success' in world.lastTrace ? (world.lastTrace.success ? '성공' : '실패') : '(첫 번째 Echo 기준)'}</h3>
         <p class="muted small-note">단계를 누르거나 이전, 다음 단계 버튼으로 하나씩 넘기면 그림에 그 단계의 길이 표시됩니다.</p>
         <ol class="trace-list">${frames.map((item, index) => `<li class="${[index === uiState.traceIndex ? 'current' : '', item.kind === 'stop' ? 'stop' : ''].join(' ').trim()}"><button type="button" class="link-button" data-action="trace-frame" data-option="${index}">${index + 1}. ${escapeHtml(frameText(item))}</button></li>`).join('')}</ol>
-        <div class="button-row"><button type="button" class="small" data-action="trace-step" data-view="-1"${uiState.traceIndex <= 0 ? ' disabled' : ''}>이전 단계</button>
-        <button type="button" class="small" data-action="trace-step" data-view="1"${uiState.traceIndex >= frames.length - 1 ? ' disabled' : ''}>다음 단계</button></div>
+        <div class="button-row"><button type="button" class="small" data-action="trace-step" data-view="-1"${uiState.traceIndex <= 0 ? ' disabled' : ''}>이전</button>
+        <button type="button" class="small" data-action="trace-step" data-view="1"${uiState.traceIndex >= frames.length - 1 ? ' disabled' : ''}>다음</button></div>
         ${frame ? frameDetailHtml(frame, uiState.traceIndex) : ''}</div>`
-      : `<p class="muted">아직 통신 기록이 없습니다. ${currentLab.free ? '실습 안내 탭의 통신 테스트를 하면' : 'PC 에서 ping 이나 tracert 를 하면'} 프레임이 오간 길을 여기서 한 단계씩 볼 수 있습니다.</p>`;
+      : `<p class="muted">아직 통신 기록이 없습니다. ${currentLab.free ? '실습 안내 탭의 통신 테스트를 하면' : 'PC 에서 ping 이나 tracert 를 하면'} 구성도에 프레임 경로가 표시됩니다.</p>`;
 
     const docForms = (world.documentation ?? []).map(doc => {
       const selects = doc.ends.map((end, endIndex) => {
@@ -1575,10 +1575,11 @@
     }).join('');
 
     elements.diagramTab.innerHTML = `<p class="goal">지금 실습의 연결을 그린 구성도입니다. 장비를 누르면 3D 에서 그 장비를 보여 줍니다.${(world.documentation ?? []).length ? ' "문서" 표시 선은 사람이 적어 둔 포트라서 실제 배선과 다를 수 있습니다.' : ''}</p>
-      <svg class="lab-diagram" viewBox="0 0 ${layout.width} ${layout.height}" role="img" aria-label="실습 구성도">
+      <div class="lab-diagram-scroll" tabindex="0" role="region" aria-label="실습 구성도 스크롤"><svg class="lab-diagram" width="${layout.width}" height="${layout.height}" viewBox="0 0 ${layout.width} ${layout.height}" role="img" aria-label="실습 구성도">
         <defs>${['arp', 'arp-reply', 'data', 'capture'].map(kind => `<marker id="trace-arrow-${kind}" viewBox="0 0 10 10" refX="5" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse"><path class="arrow-${kind}" d="M0 0L10 5L0 10z"/></marker>`).join('')}</defs>
-        ${linkSvg}${traceSvg}${nodeSvg}${captureRing}</svg>
+        ${linkSvg}${traceSvg}${nodeSvg}${captureRing}</svg></div>
       ${legend}${traceList}${docForms}`;
+    elements.diagramTab.querySelector('.lab-diagram-scroll').scrollLeft = previousScroll;
   }
 
   // 장비가 가진 IP 주소 목록 (PC, 서버 IP, 라우터 인터페이스, 스위치 관리 주소)
@@ -1688,7 +1689,7 @@
   function freeTestHtml() {
     const form = freeState.form;
     const hosts = Object.values(world.devices).filter(device => isHostKind(device.kind));
-    if (!hosts.length) return '<p class="muted">PC 나 서버를 하나 이상 추가하고 주소를 넣으면 테스트할 수 있습니다.</p>';
+    if (!hosts.length) return '<p class="muted">테스트 대상이 없습니다. PC나 서버를 추가하고 IP를 설정하세요.</p>';
     const targets = targetChoices(form.sourceId);
     const result = freeState.lastResult;
     let resultHtml = '';
@@ -1749,7 +1750,7 @@
       return `<li><span class="dot${up ? ' on' : ''}"></span><div><strong>${escapeHtml(cable.name)}</strong> <small>${escapeHtml(endText(endA))} ↔ ${escapeHtml(endText(endB))}${up ? '' : ', 링크 꺼짐'}</small></div>
         <button type="button" class="small" data-free="remove-cable" data-cable="${cable.id}">치우기</button></li>`;
     }).join('');
-    if (devices.length < 2) return '<p class="muted">장비가 두 대 이상 있어야 연결할 수 있습니다.</p>';
+    if (devices.length < 2) return '<p class="muted">연결 대상이 부족합니다. 이 작업대에 장비를 두 대 이상 배치하세요.</p>';
     return `<div class="free-form">
         <label>장비 1 <select data-free-field="deviceA">${deviceOptions(form.deviceA)}</select></label>
         <label>포트 <select data-free-field="portA">${portOptions(form.deviceA, form.portA)}</select></label>
@@ -1764,7 +1765,7 @@
   function freeRouterHtml() {
     const form = freeState.form;
     const routers = Object.values(world.devices).filter(device => device.kind === 'router');
-    if (!routers.length) return '<p class="muted">라우터를 추가하면 여기서 인터페이스와 경로를 설정할 수 있습니다. 콘솔(CLI)에서 설정해도 같은 장비에 반영됩니다.</p>';
+    if (!routers.length) return '<p class="muted">설정할 라우터가 없습니다. 장비 추가에서 라우터를 선택하세요.</p>';
     const router = world.devices[form.routerId];
     const config = router.routerConfig.interfaces[form.routerPort];
     const routes = router.routerConfig.staticRoutes.map((route, index) => `<li><code>${escapeHtml(`${route.network} ${route.mask} → ${route.nextHop}`)}</code> <button type="button" class="small" data-free="remove-route" data-device="${router.id}" data-option="${index}">지우기</button></li>`).join('');
@@ -1825,7 +1826,7 @@
     return `<div class="free-form"><label>저장 이름 <input id="free-save-name" placeholder="비워 두면 자동 이름" autocomplete="off"></label></div>
       <div class="button-row"><button type="button" class="small primary" data-free="save">지금 상태 저장</button>
         <button type="button" class="small" data-free="revert"${freeState.saves.length ? '' : ' disabled'}>마지막 저장으로 되돌리기</button></div>
-      ${rows ? `<ul class="free-list">${rows}</ul>` : '<p class="muted">저장한 상태가 없습니다. 저장은 이 브라우저에 남아서 새로고침 뒤에도 열 수 있습니다.</p>'}`;
+      ${rows ? `<ul class="free-list">${rows}</ul>` : '<p class="muted">저장본 없음. 저장본은 이 브라우저에 보관됩니다.</p>'}`;
   }
 
   function renderFreeLabTab() {
@@ -1860,7 +1861,7 @@
       <p class="instruction">${deviceCount ? `장비 ${deviceCount}대, 랜선 ${Object.keys(world.cables).length}개로 실험 중입니다.` : '빈 책상입니다. 오른쪽 실습 안내 탭에서 장비를 추가하세요.'}</p>
       <ol class="free-guide"><li>장비를 추가하고, 포트를 골라 랜선으로 연결합니다.</li><li>PC 는 "IP 설정", 라우터는 인터페이스 폼이나 콘솔로 주소를 넣습니다.</li>
         <li>통신 테스트에서 출발지와 목적지를 골라 ping, 웹 접속을 해 봅니다.</li><li>"한 단계씩 보기"로 ARP, ICMP, TCP 가 어느 포트를 지났는지, 어디서 왜 멈췄는지 봅니다.</li></ol>
-      <p class="muted small-note">결과는 정해진 그림이 아니라 지금 연결과 설정으로 그때그때 계산합니다. 실험 전에 저장해 두면 언제든 되돌릴 수 있습니다.</p>`;
+      <p class="muted small-note">현재 배선과 설정으로 통신을 계산합니다. 변경 전 구성은 저장본에 남습니다.</p>`;
   }
 
   function handleFreeAction(button) {
@@ -1965,7 +1966,7 @@
     const capture = world.capture;
     const state = !capture?.id ? '아직 캡처하지 않았습니다.' : capture.running ? `캡처 ${capture.id} 진행 중, 패킷 ${capture.packets.length}개` : `캡처 ${capture.id} 멈춤, 패킷 ${capture.packets.length}개`;
     return `<p>관찰 지점 <b>${escapeHtml(pointText(capture?.point))}</b>. ${escapeHtml(state)}</p>
-      <p class="muted small-note">고른 포트를 실제로 지난 프레임만 기록합니다. 구성도 탭에서 포트 이름을 눌러도 지점을 바꿀 수 있습니다.</p>
+      <p class="muted small-note">선택한 포트를 지난 프레임만 기록합니다. 구성도에서 캡처 포트를 선택합니다.</p>
       <div class="button-row"><button type="button" class="small${uiState.captureOpen ? '' : ' primary'}" data-action="capture-open">캡처 창 열기</button></div>`;
   }
 
@@ -2011,7 +2012,7 @@
   function packetTableHtml(capture, selected) {
     const visible = PacketLab.visiblePackets(world);
     if (!capture.packets.length) {
-      return `<p class="muted">${capture.running ? '아직 이 포트를 지난 프레임이 없습니다. ping 이나 웹 접속을 해 보세요.' : '기록된 패킷이 없습니다. 캡처 시작을 누른 뒤 통신을 해 보세요.'}</p>`;
+      return `<p class="muted">${capture.running ? '이 포트의 프레임 기록이 없습니다. 해당 포트를 지나는 통신을 보내세요.' : '패킷 기록이 없습니다. 캡처를 시작하고 대상 장비로 통신을 보내세요.'}</p>`;
     }
     if (!visible.length) return '<p class="muted">필터에 맞는 패킷이 없습니다. "지우기"를 누르면 숨겨진 패킷이 다시 보입니다.</p>';
     const rows = visible.map(packet => {
@@ -2024,7 +2025,7 @@
   }
 
   function packetDetailHtml(capture, packet) {
-    if (!packet) return '<p class="capture-note">목록에서 행을 고르면 그 패킷에 실제로 들어 있는 계층과 필드를 펼쳐 볼 수 있습니다.</p>';
+    if (!packet) return '<p class="capture-note">패킷 목록에서 행을 선택하면 계층과 필드가 표시됩니다.</p>';
     const evidence = world.captureEvidence ?? [];
     const read = uiState.captureField;
     const layers = PacketLab.layersOf(world, capture, packet).map(layer => {
@@ -2292,7 +2293,7 @@
         return;
       }
       const found = findCableAt(world, pick.deviceId, pick.portName);
-      showToast(found ? '꽂힌 커넥터를 클릭하면 랜선을 뽑을 수 있습니다.' : '랜선 끝(커넥터)을 먼저 클릭해 집은 뒤 이 포트를 클릭하세요.');
+      showToast(found ? '포트에 꽂힌 커넥터를 눌러 랜선을 뽑으세요.' : '랜선 끝(커넥터)을 먼저 클릭해 집은 뒤 이 포트를 클릭하세요.');
       inspectDevice(pick.deviceId, false);
       return;
     }
@@ -2322,8 +2323,8 @@
     const step = currentLab.steps[progress.stepIndex];
     if (!step?.quiz) return;
     const correct = answerQuiz(world, step, progress.enteredSequence, optionText);
-    if (step.quiz.acceptAny) showToast(`예상을 기록했습니다: "${optionText}". 이제 직접 확인해 봅니다.`, 'ok');
-    else showToast(correct ? '정답입니다.' : `"${optionText}" 는 아닙니다. 힌트를 열어 다시 생각해 보세요.`, correct ? 'ok' : 'bad');
+    if (step.quiz.acceptAny) showToast(`예상 기록: ${optionText}.`, 'ok');
+    else showToast(correct ? '통과.' : `오답: "${optionText}". 현재 단계의 힌트를 확인하세요.`, correct ? 'ok' : 'bad');
     commit();
   }
 
@@ -2413,7 +2414,7 @@
         const causeId = byId('capture-cause')?.value;
         if (!causeId) { showToast('원인을 하나 고르세요.', 'bad'); return; }
         const outcome = PacketLab.answerCause(world, currentLab, causeId);
-        showToast(outcome.correct && outcome.enough ? '맞습니다. 증거와 원인이 맞습니다.' : outcome.correct ? '원인은 맞지만 증거가 부족합니다.' : '다시 생각해 보세요.', outcome.correct && outcome.enough ? 'ok' : 'bad');
+        showToast(outcome.correct && outcome.enough ? '통과. 캡처 증거와 원인이 일치합니다.' : outcome.correct ? '캡처 증거가 부족합니다. 선택한 패킷의 필드를 확인하세요.' : '선택한 원인이 틀렸습니다. 기록한 패킷의 응답을 확인하세요.', outcome.correct && outcome.enough ? 'ok' : 'bad');
         commit();
         break;
       }
@@ -2951,7 +2952,7 @@
     }
     stage = createStage3D(elements.scene, { onPick: handlePick, onHover: handleHover });
     if (!stage) {
-      elements.scene.innerHTML = '<p class="no-3d">3D 화면을 불러오지 못했습니다. 오른쪽 "장비 목록" 탭에서 같은 실습을 그대로 진행할 수 있습니다.</p>';
+      elements.scene.innerHTML = '<p class="no-3d">3D 화면을 불러오지 못했습니다. 오른쪽 장비 목록에서 실습을 진행하세요.</p>';
     }
     bindEvents();
     freeState.saves = FreeLab.readSaves(browserStorage());

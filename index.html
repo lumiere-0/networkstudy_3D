@@ -276,7 +276,8 @@ code{font-family:var(--font-mono);font-size:inherit;background:var(--panel-soft)
 .support-note{margin:6px 0 var(--s1);padding:var(--s1) var(--s2);background:var(--panel-soft);border:1px solid var(--line);border-radius:0;font-size:13px}.support-note b{display:block;font-size:12px}
 .small-note{font-size:12px;margin:var(--s1) 0 0}
 .lab-diagram-scroll{overflow-x:auto;background:var(--surface);border:1px solid var(--line)}
-.lab-diagram{display:block;max-width:none}
+/* 패널이 좁으면 80% 까지 줄여 맞추고, 더 좁으면 가로 스크롤함 */
+.lab-diagram{display:block;width:100%;height:auto;margin-inline:auto}
 .lab-diagram .link{stroke-width:3}.lab-diagram .link.up{stroke:var(--ink)}.lab-diagram .link.down{stroke:var(--bad);stroke-dasharray:6 5}.lab-diagram .link.wireless{stroke:var(--muted);stroke-dasharray:2 6;stroke-linecap:round}
 .lab-diagram .link.documented{stroke-width:4;stroke-opacity:.75}
 .lab-diagram .port-label{font:12px var(--font-mono);fill:var(--ink);text-anchor:middle;paint-order:stroke;stroke:var(--surface);stroke-width:3}

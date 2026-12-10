@@ -1438,6 +1438,25 @@
     return { width, height: 290, nodes };
   }
 
+  // 실습마다 적어 둔 좌표를 그대로 쓰되, 같은 줄의 장비 상자(폭 120)가 겹치거나 붙으면 가로 간격을 넓히고,
+  // 그림 크기는 장비가 실제로 놓인 범위에 맞춰 잘리거나 한쪽으로 쏠리지 않게 함
+  const DIAGRAM_NODE_GAP = 140;
+  function fitDiagram(layout) {
+    const points = Object.values(layout.nodes);
+    if (!points.length) return { nodes: {}, left: 0, top: 0, width: layout.width, height: layout.height };
+    let scale = 1;
+    points.forEach(([x1, y1], index) => points.slice(index + 1).forEach(([x2, y2]) => {
+      const dx = Math.abs(x1 - x2);
+      if (Math.abs(y1 - y2) < 44 && dx > 0 && dx < DIAGRAM_NODE_GAP) scale = Math.max(scale, DIAGRAM_NODE_GAP / dx);
+    }));
+    const nodes = Object.fromEntries(Object.entries(layout.nodes).map(([id, [x, y]]) => [id, [Math.round(x * scale), y]]));
+    const xs = Object.values(nodes).map(([x]) => x);
+    const ys = Object.values(nodes).map(([, y]) => y);
+    const left = Math.min(...xs) - 84;
+    const top = Math.min(...ys) - 44;
+    return { nodes, left, top, width: Math.max(...xs) + 84 - left, height: Math.max(...ys) + 52 - top };
+  }
+
   function diagramLinks() {
     const links = [];
     for (const cable of Object.values(world.cables)) {
@@ -1530,8 +1549,10 @@
   }
 
   function renderDiagramTab() {
-    const previousScroll = elements.diagramTab.querySelector('.lab-diagram-scroll')?.scrollLeft ?? 0;
-    const layout = diagramLayout(world.topology);
+    const previousScrollBox = elements.diagramTab.querySelector('.lab-diagram-scroll');
+    // 같은 실습을 다시 그릴 때만 가로 스크롤을 유지하고, 실습이 바뀌면 가운데부터 보여 줌
+    const keepScroll = previousScrollBox?.dataset.lab === currentLab.id && !previousScrollBox.dataset.center ? previousScrollBox.scrollLeft : null;
+    const layout = fitDiagram(diagramLayout(world.topology));
     const nodes = layout.nodes;
     const links = diagramLinks().filter(link => nodes[link.ends[0].deviceId] && nodes[link.ends[1].deviceId]);
     const showStp = world.events.some(event => event.type === 'cli' && event.command === 'show spanning-tree');
@@ -1626,11 +1647,23 @@
     }).join('');
 
     elements.diagramTab.innerHTML = `<p class="goal">지금 실습의 연결을 그린 구성도입니다. 장비를 누르면 3D 에서 그 장비를 보여 줍니다.${(world.documentation ?? []).length ? ' "문서" 표시 선은 사람이 적어 둔 포트라서 실제 배선과 다를 수 있습니다.' : ''}</p>
-      <div class="lab-diagram-scroll" tabindex="0" role="region" aria-label="실습 구성도 스크롤"><svg class="lab-diagram" width="${layout.width}" height="${layout.height}" viewBox="0 0 ${layout.width} ${layout.height}" role="img" aria-label="실습 구성도">
+      <div class="lab-diagram-scroll" data-lab="${escapeHtml(currentLab.id)}" tabindex="0" role="region" aria-label="실습 구성도 스크롤"><svg class="lab-diagram" width="${layout.width}" height="${layout.height}" style="max-width:${layout.width}px;min-width:${Math.round(layout.width * 0.8)}px" viewBox="${layout.left} ${layout.top} ${layout.width} ${layout.height}" role="img" aria-label="실습 구성도">
         <defs>${['arp', 'arp-reply', 'data', 'capture'].map(kind => `<marker id="trace-arrow-${kind}" viewBox="0 0 10 10" refX="5" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse"><path class="arrow-${kind}" d="M0 0L10 5L0 10z"/></marker>`).join('')}</defs>
         ${linkSvg}${traceSvg}${nodeSvg}${captureRing}</svg></div>
       ${legend}${traceList}${docForms}`;
-    elements.diagramTab.querySelector('.lab-diagram-scroll').scrollLeft = previousScroll;
+    const scroll = elements.diagramTab.querySelector('.lab-diagram-scroll');
+    if (keepScroll === null) centerDiagramScroll(scroll);
+    else scroll.scrollLeft = keepScroll;
+  }
+
+  // 숨은 탭에서는 폭이 0 이라 가운데를 못 잡으므로 표시해 두었다가 구성도 탭을 열 때 맞춤
+  function centerDiagramScroll(scrollBox) {
+    if (!scrollBox.clientWidth) {
+      scrollBox.dataset.center = 'pending';
+      return;
+    }
+    scrollBox.scrollLeft = (scrollBox.scrollWidth - scrollBox.clientWidth) / 2;
+    delete scrollBox.dataset.center;
   }
 
   // 장비가 가진 IP 주소 목록 (PC, 서버 IP, 라우터 인터페이스, 스위치 관리 주소)
@@ -2900,6 +2933,8 @@
     elements.lessonTab.hidden = tab !== 'lesson';
     elements.devicesTab.hidden = tab !== 'devices';
     elements.diagramTab.hidden = tab !== 'diagram';
+    const pendingScroll = elements.diagramTab.querySelector('.lab-diagram-scroll[data-center]');
+    if (tab === 'diagram' && pendingScroll) centerDiagramScroll(pendingScroll);
     if (tab === 'diagram' && record) {
       recordDiagramView(true);
       elements.diagramTab.scrollIntoView?.({ block: 'nearest' });

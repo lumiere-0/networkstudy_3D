@@ -138,7 +138,7 @@
       return sprite;
     }
 
-    // 화이트보드에는 지금 할 일(체크리스트 현재 단계)을 크게 적어 둠
+    // 화이트보드에는 Checklist 현재 단계를 크게 적어 둠
     const BOARD_WIDTH = 1280;
     const BOARD_HEIGHT = 560;
     const BOARD_TEXT_WIDTH = BOARD_WIDTH - 120;
@@ -1276,7 +1276,7 @@
     }
     const holder = document.createElement('div');
     holder.innerHTML = steps[progress.stepIndex].instruction;
-    stage.setBoard({ caption, title: `지금 할 일  ${progress.stepIndex + 1} / ${steps.length}`, text: holder.textContent.trim() });
+    stage.setBoard({ caption, title: `Checklist  ${progress.stepIndex + 1} / ${steps.length}`, text: holder.textContent.trim() });
   }
 
   function renderActionCard() {
